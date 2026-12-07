@@ -275,6 +275,41 @@ def mark_ready_if_done(conn, order_id):
         conn.execute("UPDATE orders SET status='READY' WHERE order_id=?", (order_id,))
 
 
+def notify_devices(pickup_no, order_id):
+    """把叫号指令写进设备发件箱，由设备网关异步下发给叫号屏与打印机。"""
+    try:
+        from devices import gateway
+        gateway.init_schema()
+        gateway.enqueue("screen", '{"cmd":"CALL","pickup_no":"%s"}' % pickup_no)
+        conn = db.connect()
+        try:
+            items = conn.execute(
+                "SELECT p.name,i.qty FROM order_items i JOIN products p "
+                "ON p.sku=i.sku WHERE i.order_id=?", (order_id,)).fetchall()
+        finally:
+            conn.close()
+        text = "%s  " % pickup_no + "、".join(
+            "%s×%d" % (i["name"], i["qty"]) for i in items)
+        gateway.enqueue("printer",
+                        json.dumps({"cmd": "PRINT", "text": text},
+                                   ensure_ascii=False))
+        gateway.enqueue("machine",
+                        json.dumps({"cmd": "TASK",
+                                    "task": {"order_id": order_id,
+                                             "pickup_no": pickup_no}},
+                                   ensure_ascii=False))
+    except Exception as exc:      # 设备异常不影响主流程
+        sys.stderr.write("notify_devices failed: %r\n" % (exc,))
+
+
+def device_state():
+    try:
+        from devices import gateway
+        return {"ok": True, "devices": gateway.devices_snapshot(),
+                "pending_commands": gateway.pending_count()}
+    except Exception as exc:
+        return {"ok": False, "error": "设备网关不可用: %s" % exc}
+
 def call_next():
     conn = db.connect()
     try:
@@ -289,6 +324,7 @@ def call_next():
             conn.execute("INSERT INTO calls(task_id,pickup_no,called_at) "
                          "VALUES(?,?,?)", (t["task_id"], t["pickup_no"], db.now()))
             conn.commit()
+            notify_devices(t["pickup_no"], t["order_id"])
             return {"ok": True, "pickup_no": t["pickup_no"]}
     finally:
         conn.close()
@@ -399,6 +435,7 @@ ROUTES = [
     (r"^POST /api/kds/(\d+)/priority$", lambda body, t: task_action(int(t), "priority")),
     (r"^POST /api/call$", lambda *a: call_next()),
     (r"^GET /api/screen$", lambda *a: screen_state()),
+    (r"^GET /api/devices$", lambda *a: device_state()),
     (r"^POST /api/pickup$", lambda body: pickup(body.get("pickup_no", ""))),
     (r"^GET /api/admin/summary$", lambda *a: admin_summary()),
     (r"^GET /api/admin/materials$", lambda *a: materials_list()),

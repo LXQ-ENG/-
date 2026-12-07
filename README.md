@@ -42,6 +42,41 @@ python app.py
 | 库存与预警 | 制作完成自动按配方扣减；低于安全库存标红并给出补货建议 |
 | 经营看板 | 营业额、下单数、出杯数、平均取餐时长、库存预警 |
 
+## 子系统（V2，面向"规模性/系统性/综合性"）
+
+| 子系统 | 目录 | 说明 | 技术 |
+|---|---|---|---|
+| API 网关 | `app.py` | 订单/工单/库存/看板等 17 个接口 | Python 标准库 |
+| 设备网关 | `devices/` | 叫号屏/打印机/制茶机的 TCP 行协议接入，含发件箱重试与设备模拟器 | TCP、行协议、Base64 |
+| 边缘同步 | `edge/` | 断网排队、按版本合并、冲突登记与消解 | SQLite、乐观并发 |
+| 遗留适配 | `legacy/` | 旧 POS CSV 导入（字段映射、幂等去重、对账报告） | CSV、ETL |
+| 前端 | `static/` | 点单、KDS、叫号屏、店长看板 | HTML/CSS/JS |
+| 测试 | `tests/` | 24 个用例：接口全链路、设备协议、同步冲突、导入幂等 | unittest |
+
+架构与取舍见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+### 设备联调（另开两个窗口）
+
+```bash
+python -m devices.gateway                 # 设备网关 :9100
+python -m devices.simulator --type screen --id SCR-01
+```
+
+叫号时，屏幕模拟器会收到 `CMD <id> CALL A001`，打印机会收到 Base64 的票据文本；
+断线时指令留在发件箱，重连后继续下发。
+
+### 遗留 POS 导入与对账
+
+```bash
+python -m legacy.pos_import --csv samples/pos_2026-12-01.csv --reconcile 2026-12-01
+```
+
+### 行数与质量门槛
+
+```bash
+python tools/loc.py --min 10000    # CI 用：低于 1 万行直接失败
+python -m unittest discover -s tests -v
+```
 ## 技术方案
 
 - **后端**：Python 3 标准库 `http.server`（多线程）+ SQLite；零第三方依赖，启动即用。
