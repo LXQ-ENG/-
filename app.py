@@ -513,6 +513,66 @@ def pay_reconcile(body):
         body.get("channel", "WECHAT"), body.get("bill_date", ""))}
 
 
+def stores_list():
+    from core import stores
+    return {"ok": True, "stores": stores.list_stores()}
+
+
+def store_stock(store_id):
+    from core import stores
+    st = stores.get_store(store_id)
+    if st is None:
+        bad("门店不存在", 404)
+    return {"ok": True, "store": st, "stock": stores.stock_of(store_id)}
+
+
+def transfer_create(body):
+    from core import stores
+    t = stores.create_transfer(body.get("from_store", ""), body.get("to_store", ""),
+                               body.get("material_id", ""),
+                               float(body.get("qty", 0)),
+                               body.get("note", ""), body.get("operator", ""))
+    return {"ok": True, "transfer": t}
+
+
+def transfer_approve(body, tid):
+    from core import stores
+    return {"ok": True, "transfer": stores.approve_transfer(
+        int(tid), body.get("operator", ""))}
+
+
+def slots_list(store_id, day):
+    from core import reservations
+    reservations.make_slots(store_id, day)
+    return {"ok": True, "slots": reservations.availability(store_id, day)}
+
+
+def reserve_create(body):
+    from core import reservations
+    r = reservations.book(int(body.get("member_id", 0)),
+                          body.get("store_id", ""),
+                          int(body.get("slot_id", 0)), body.get("note", ""))
+    return {"ok": True, "reservation": r}
+
+
+def reserve_cancel(body, rid):
+    from core import reservations
+    return {"ok": True, "reservation": reservations.cancel(int(rid))}
+
+
+def notifications_list():
+    from core import notify
+    notify.init_schema()
+    return {"ok": True, "queue": notify.list_queue(limit=30),
+            "stats": notify.stats()}
+
+
+def notifications_dispatch():
+    from core import notify
+    notify.init_schema()
+    return {"ok": True, "result": notify.dispatch()}
+
+
 ROUTES = [
     (r"^GET /api/health$", lambda *a: {"ok": True, "service": "chaxu"}),
     (r"^GET /api/store$", lambda *a: store_info()),
@@ -545,6 +605,17 @@ ROUTES = [
     (r"^POST /api/payments$", lambda body: pay_create(body)),
     (r"^GET /api/payments/summary$", lambda *a: pay_summary()),
     (r"^POST /api/payments/reconcile$", lambda body: pay_reconcile(body)),
+    (r"^GET /api/stores$", lambda *a: stores_list()),
+    (r"^GET /api/stores/(\w+)/stock$", lambda body, sid: store_stock(sid)),
+    (r"^POST /api/transfers$", lambda body: transfer_create(body)),
+    (r"^POST /api/transfers/(\d+)/approve$",
+     lambda body, tid: transfer_approve(body, tid)),
+    (r"^GET /api/reservations/slots/(\w+)/(\d{4}-\d{2}-\d{2})$",
+     lambda body, sid, day: slots_list(sid, day)),
+    (r"^POST /api/reservations$", lambda body: reserve_create(body)),
+    (r"^POST /api/reservations/(\d+)/cancel$", lambda body, rid: reserve_cancel(body, rid)),
+    (r"^GET /api/notifications$", lambda *a: notifications_list()),
+    (r"^POST /api/notifications/dispatch$", lambda *a: notifications_dispatch()),
     (r"^GET /api/admin/materials$", lambda *a: materials_list()),
     (r"^POST /api/admin/restock$", lambda body: restock(body)),
 ]
