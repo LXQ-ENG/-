@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 叫号屏</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+body{background:#0b1220;color:#e5e7eb;overflow:hidden}
+.center{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.label{font-size:22px;letter-spacing:6px;color:#9ca3af}
+.note{color:#9ca3af;font-size:16px}
+.controls{position:fixed;right:22px;bottom:22px;display:flex;gap:10px}
+.pickup{position:fixed;left:22px;bottom:22px;display:flex;gap:8px}
+.pickup input{border-radius:10px;border:1px solid #374151;background:#111827;color:#e5e7eb;padding:9px 12px;width:110px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="center">
+  <div class="label">请取餐 / PICK UP</div>
+  <div class="calling" id="calling">--</div>
+  <div class="note" id="note">暂无叫号</div>
+  <div class="label" style="margin-top:26px;font-size:16px;letter-spacing:2px">已做好待取</div>
+  <div class="ready-list" id="ready"></div>
+</div>
+<div class="pickup">
+  <input id="pickno" placeholder="取餐号">
+  <button class="btn" id="pickupBtn">核销取餐</button>
+</div>
+<div class="controls">
+  <button class="btn accent" id="callBtn">叫下一位</button>
+  <button class="btn ghost" onclick="location.href='/admin.html'">看板</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+async function load(){
+  const j=await api('/api/screen');
+  $('calling').textContent = j.calling || '--';
+  $('note').textContent = j.called_at ? ('叫号时间 ' + j.called_at) : '暂无叫号';
+  $('ready').innerHTML = j.ready.length ? j.ready.map(n=>`<span>${n}</span>`).join('') : '<span style="font-size:18px;color:#6b7280">暂无</span>';
+}
+$('callBtn').onclick=async()=>{
+  try{const j=await api('/api/call',{method:'POST'});
+    toast('叫号：'+j.pickup_no); speak(j.pickup_no); load();}
+  catch(e){toast(e.message);}
+};
+$('pickupBtn').onclick=async()=>{
+  const no=$('pickno').value.trim().toUpperCase();
+  if(!no) return toast('请输入取餐号');
+  try{await api('/api/pickup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pickup_no:no})});
+    toast('已核销 '+no); $('pickno').value=''; load();}
+  catch(e){toast(e.message);}
+};
+function speak(no){
+  try{const u=new SpeechSynthesisUtterance('请 '+no.split('').join(' ')+' 号顾客取餐');
+    u.lang='zh-CN'; speechSynthesis.speak(u);}catch(e){}
+}
+load(); setInterval(load,2000);
+</script>
+</body>
+</html>

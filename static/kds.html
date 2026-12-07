@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 后厨 KDS</title>
+<link rel="stylesheet" href="/style.css">
+<style>body{background:#111827;color:#e5e7eb} .task{background:#1f2937;border-color:#374151}
+.card{background:#1f2937;border-color:#374151} th,td{border-color:#374151} .muted{color:#9ca3af}
+.task .seq{color:#34d399}</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 后厨</span>
+  <span class="store">按队列顺序制作，完成一杯点一下</span>
+  <nav>
+    <a href="/">点单</a><a href="/kds.html" class="active">后厨</a>
+    <a href="/screen.html">叫号屏</a><a href="/admin.html">店长看板</a>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="grid" style="grid-template-columns:1fr;gap:12px" id="tasks"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+const LABEL={QUEUED:'排队中',MAKING:'制作中',DONE:'已完成'};
+
+async function load(){
+  const j = await api('/api/kds');
+  const box=$('tasks'); box.innerHTML='';
+  if(!j.tasks.length){box.innerHTML='<div class="card muted">暂无工单</div>';return;}
+  j.tasks.forEach(t=>{
+    const el=document.createElement('div');
+    el.className='task '+(t.status==='MAKING'?'making':t.status==='DONE'?'done':'');
+    const items=t.items.map(i=>`<b>${i.name}</b> × ${i.qty}　${i.sugar} / ${i.ice}${i.toppings?' / '+i.toppings:''}`).join('<br>');
+    el.innerHTML=`<div class="seq">${t.seq_no}</div>
+      <div class="items">${items}<br><span class="muted">取餐号 ${t.pickup_no} · ${LABEL[t.status]||t.status}${t.priority?' · 加急':''}</span></div>`;
+    const ops=document.createElement('div');
+    if(t.status==='QUEUED'){
+      ops.innerHTML=`<button class="btn small" data-a="start" data-id="${t.task_id}">开始制作</button>
+        <button class="btn small accent" data-a="priority" data-id="${t.task_id}" style="margin-left:6px">加急</button>`;
+    } else if(t.status==='MAKING'){
+      ops.innerHTML=`<button class="btn small" data-a="finish" data-id="${t.task_id}">完成</button>`;
+    } else {
+      ops.innerHTML='<span class="pill">待叫号/取餐</span>';
+    }
+    el.appendChild(ops); box.appendChild(el);
+  });
+  box.querySelectorAll('button[data-a]').forEach(b=>{
+    b.onclick=async e=>{
+      const {a,id}=e.target.dataset;
+      try{await api(`/api/kds/${id}/${a}`,{method:'POST'});
+        toast(a==='finish'?'工单完成，已扣减原料':a==='start'?'开始制作':'已置顶');
+        load();}catch(err){toast(err.message);}
+    };
+  });
+}
+load(); setInterval(load,3000);
+</script>
+</body>
+</html>

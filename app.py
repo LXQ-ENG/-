@@ -1,0 +1,504 @@
+"""ChaXu (茶序) demo server:零依赖，仅用 Python 标准库。
+
+启动:  python app.py [--port 8000]
+打开:  http://127.0.0.1:8000/          顾客点单
+       http://127.0.0.1:8000/kds.html  后厨 KDS
+       http://127.0.0.1:8000/screen.html 叫号屏
+       http://127.0.0.1:8000/admin.html  店长看板
+"""
+import json
+import os
+import re
+import sys
+import threading
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+import db
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+STATIC = os.path.join(ROOT, "static")
+LOCK = threading.RLock()   # 可重入：dispatch 已加锁，业务函数内部还会再加一次
+
+STATUS_CN = {
+    "PENDING": "待支付", "MAKING": "制作中", "READY": "待取餐",
+    "DONE": "已完成", "CANCELLED": "已取消",
+}
+
+
+# --------------------------------------------------------------------- 工具
+def bad(msg, code=400):
+    raise ApiError(msg, code)
+
+
+class ApiError(Exception):
+    def __init__(self, msg, code=400):
+        super().__init__(msg)
+        self.msg = msg
+        self.code = code
+
+
+def rowdict(row):
+    return dict(row) if row is not None else None
+
+
+def eta_seconds(conn, ahead_cups):
+    per = int(db.get_setting(conn, "avg_make_seconds", "45"))
+    return ahead_cups * per
+
+
+# --------------------------------------------------------------------- 业务
+def menu():
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            "SELECT sku,name,price,category FROM products WHERE enabled=1 "
+            "ORDER BY category, sku").fetchall()
+        out = []
+        for r in rows:
+            out.append({"sku": r["sku"], "name": r["name"], "price": r["price"],
+                        "category": r["category"],
+                        "available": can_make(conn, r["sku"], 1)})
+        return {"ok": True, "products": out}
+    finally:
+        conn.close()
+
+
+def can_make(conn, sku, qty):
+    rows = conn.execute(
+        "SELECT r.material_id, r.qty, m.stock_qty FROM recipe r "
+        "JOIN materials m ON m.material_id=r.material_id WHERE r.sku=?",
+        (sku,)).fetchall()
+    if not rows:
+        return False
+    return all(m["stock_qty"] >= r["qty"] * qty for m in rows for r in [m])
+
+
+def store_info():
+    conn = db.connect()
+    try:
+        queued = conn.execute("SELECT COUNT(*) c FROM tasks WHERE status IN "
+                              "('QUEUED','MAKING')").fetchone()["c"]
+        return {"ok": True, "store": db.get_setting(conn, "store_name"),
+                "hours": db.get_setting(conn, "business_hours"),
+                "queue_cups": queued,
+                "eta_minutes": round(eta_seconds(conn, queued) / 60)}
+    finally:
+        conn.close()
+
+
+def create_order(payload):
+    items = payload.get("items") or []
+    if not items:
+        bad("购物车为空")
+    conn = db.connect()
+    try:
+        with LOCK:
+            total = 0.0
+            detail = []
+            for it in items:
+                sku = it.get("sku")
+                qty = int(it.get("qty", 1))
+                if qty <= 0:
+                    bad("数量必须大于 0")
+                p = conn.execute("SELECT * FROM products WHERE sku=? AND enabled=1",
+                                 (sku,)).fetchone()
+                if p is None:
+                    bad("商品不存在: %s" % sku)
+                if not can_make(conn, sku, qty):
+                    bad("原料不足，暂时无法制作: %s" % p["name"])
+                total += p["price"] * qty
+                detail.append((sku, qty, it.get("sugar", "半糖"),
+                               it.get("ice", "少冰"), it.get("toppings", "")))
+            pickup = db.next_pickup_no(conn)
+            cur = conn.execute(
+                "INSERT INTO orders(pickup_no,channel,status,amount,created_at)"
+                " VALUES(?,?,?,?,?)",
+                (pickup, payload.get("channel", "miniapp"), "PENDING", total,
+                 db.now()))
+            oid = cur.lastrowid
+            conn.executemany(
+                "INSERT INTO order_items(order_id,sku,qty,sugar,ice,toppings)"
+                " VALUES(?,?,?,?,?,?)",
+                [(oid, s, q, su, ic, tp) for (s, q, su, ic, tp) in detail])
+            conn.commit()
+            ahead = conn.execute("SELECT COUNT(*) c FROM tasks WHERE status IN "
+                                 "('QUEUED','MAKING')").fetchone()["c"]
+            return {"ok": True, "order_id": oid, "pickup_no": pickup,
+                    "amount": round(total, 2),
+                    "eta_minutes": round(eta_seconds(conn, ahead) / 60)}
+    finally:
+        conn.close()
+
+
+def pay_order(oid):
+    conn = db.connect()
+    try:
+        with LOCK:
+            o = conn.execute("SELECT * FROM orders WHERE order_id=?", (oid,)).fetchone()
+            if o is None:
+                bad("订单不存在", 404)
+            if o["status"] != "PENDING":
+                bad("订单状态为 %s，不能支付" % STATUS_CN.get(o["status"], o["status"]))
+            conn.execute("UPDATE orders SET status='MAKING', paid_at=? "
+                         "WHERE order_id=?", (db.now(), oid))
+            seq = conn.execute("SELECT COALESCE(MAX(seq_no),0)+1 n FROM tasks"
+                               ).fetchone()["n"]
+            conn.execute(
+                "INSERT INTO tasks(order_id,seq_no,priority,status,created_at)"
+                " VALUES(?,?,?,?,?)", (oid, seq, 0, "QUEUED", db.now()))
+            conn.commit()
+            ahead = conn.execute(
+                "SELECT COUNT(*) c FROM tasks WHERE status IN ('QUEUED','MAKING') "
+                "AND task_id < (SELECT MAX(task_id) FROM tasks)").fetchone()["c"]
+            return {"ok": True, "order_id": oid, "pickup_no": o["pickup_no"],
+                    "seq_no": seq, "ahead_cups": ahead,
+                    "eta_minutes": round(eta_seconds(conn, ahead) / 60)}
+    finally:
+        conn.close()
+
+
+def get_order(oid):
+    conn = db.connect()
+    try:
+        o = conn.execute("SELECT * FROM orders WHERE order_id=?", (oid,)).fetchone()
+        if o is None:
+            bad("订单不存在", 404)
+        items = conn.execute(
+            "SELECT i.sku,p.name,i.qty,i.sugar,i.ice,i.toppings FROM order_items i "
+            "JOIN products p ON p.sku=i.sku WHERE i.order_id=?", (oid,)).fetchall()
+        tasks = conn.execute(
+            "SELECT task_id,seq_no,status FROM tasks WHERE order_id=? ORDER BY seq_no",
+            (oid,)).fetchall()
+        ahead = 0
+        if o["status"] == "MAKING":
+            ahead = conn.execute(
+                "SELECT COUNT(*) c FROM tasks WHERE status IN ('QUEUED','MAKING') "
+                "AND seq_no < (SELECT MIN(seq_no) FROM tasks WHERE order_id=?)",
+                (oid,)).fetchone()["c"]
+        return {"ok": True, "order": {
+            "order_id": o["order_id"], "pickup_no": o["pickup_no"],
+            "status": o["status"], "status_cn": STATUS_CN.get(o["status"], o["status"]),
+            "amount": o["amount"], "created_at": o["created_at"],
+            "items": [rowdict(i) for i in items],
+            "tasks": [rowdict(t) for t in tasks],
+            "ahead_cups": ahead,
+            "eta_minutes": round(eta_seconds(conn, ahead) / 60) if ahead else 0,
+        }}
+    finally:
+        conn.close()
+
+
+def cancel_order(oid):
+    conn = db.connect()
+    try:
+        with LOCK:
+            o = conn.execute("SELECT * FROM orders WHERE order_id=?", (oid,)).fetchone()
+            if o is None:
+                bad("订单不存在", 404)
+            if o["status"] not in ("PENDING",):
+                bad("只有待支付订单可以取消")
+            conn.execute("UPDATE orders SET status='CANCELLED' WHERE order_id=?", (oid,))
+            conn.commit()
+            return {"ok": True}
+    finally:
+        conn.close()
+
+
+def kds_list():
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            "SELECT t.task_id,t.seq_no,t.status,t.priority,t.created_at,"
+            "t.started_at,t.finished_at,o.pickup_no,o.order_id "
+            "FROM tasks t JOIN orders o ON o.order_id=t.order_id "
+            "WHERE t.status IN ('QUEUED','MAKING','DONE') "
+            "ORDER BY t.priority DESC, t.seq_no ASC").fetchall()
+        out = []
+        for r in rows:
+            items = conn.execute(
+                "SELECT p.name,i.qty,i.sugar,i.ice,i.toppings FROM order_items i "
+                "JOIN products p ON p.sku=i.sku WHERE i.order_id=?",
+                (r["order_id"],)).fetchall()
+            out.append({**rowdict(r), "items": [rowdict(i) for i in items]})
+        return {"ok": True, "tasks": out}
+    finally:
+        conn.close()
+
+
+def task_action(tid, action):
+    conn = db.connect()
+    try:
+        with LOCK:
+            t = conn.execute("SELECT * FROM tasks WHERE task_id=?", (tid,)).fetchone()
+            if t is None:
+                bad("工单不存在", 404)
+            if action == "start":
+                if t["status"] != "QUEUED":
+                    bad("工单当前状态不可开始")
+                conn.execute("UPDATE tasks SET status='MAKING', started_at=? "
+                             "WHERE task_id=?", (db.now(), tid))
+            elif action == "finish":
+                if t["status"] not in ("QUEUED", "MAKING"):
+                    bad("工单当前状态不可完成")
+                conn.execute("UPDATE tasks SET status='DONE', finished_at=? "
+                             "WHERE task_id=?", (db.now(), tid))
+                deduct_materials(conn, t["order_id"])
+                mark_ready_if_done(conn, t["order_id"])
+            elif action == "priority":
+                conn.execute("UPDATE tasks SET priority=1 WHERE task_id=?", (tid,))
+            else:
+                bad("未知操作")
+            conn.commit()
+            return {"ok": True, "task": rowdict(
+                conn.execute("SELECT * FROM tasks WHERE task_id=?", (tid,)).fetchone())}
+    finally:
+        conn.close()
+
+
+def deduct_materials(conn, order_id):
+    items = conn.execute("SELECT sku,qty FROM order_items WHERE order_id=?",
+                         (order_id,)).fetchall()
+    for it in items:
+        for r in conn.execute("SELECT material_id,qty FROM recipe WHERE sku=?",
+                              (it["sku"],)).fetchall():
+            conn.execute("UPDATE materials SET stock_qty = MAX(0, stock_qty - ?) "
+                         "WHERE material_id=?",
+                         (r["qty"] * it["qty"], r["material_id"]))
+
+
+def mark_ready_if_done(conn, order_id):
+    left = conn.execute("SELECT COUNT(*) c FROM tasks WHERE order_id=? AND "
+                        "status!='DONE'", (order_id,)).fetchone()["c"]
+    if left == 0:
+        conn.execute("UPDATE orders SET status='READY' WHERE order_id=?", (order_id,))
+
+
+def call_next():
+    conn = db.connect()
+    try:
+        with LOCK:
+            t = conn.execute(
+                "SELECT t.task_id,t.order_id,o.pickup_no FROM tasks t "
+                "JOIN orders o ON o.order_id=t.order_id "
+                "WHERE t.status='DONE' AND o.status='READY' "
+                "ORDER BY t.seq_no ASC LIMIT 1").fetchone()
+            if t is None:
+                bad("没有等待叫号的订单", 409)
+            conn.execute("INSERT INTO calls(task_id,pickup_no,called_at) "
+                         "VALUES(?,?,?)", (t["task_id"], t["pickup_no"], db.now()))
+            conn.commit()
+            return {"ok": True, "pickup_no": t["pickup_no"]}
+    finally:
+        conn.close()
+
+
+def screen_state():
+    conn = db.connect()
+    try:
+        last = conn.execute("SELECT pickup_no,called_at FROM calls ORDER BY "
+                            "call_id DESC LIMIT 1").fetchone()
+        ready = conn.execute(
+            "SELECT o.pickup_no FROM orders o WHERE o.status='READY' "
+            "ORDER BY o.order_id ASC LIMIT 8").fetchall()
+        return {"ok": True,
+                "calling": last["pickup_no"] if last else None,
+                "called_at": last["called_at"] if last else None,
+                "ready": [r["pickup_no"] for r in ready]}
+    finally:
+        conn.close()
+
+
+def pickup(pickup_no):
+    conn = db.connect()
+    try:
+        with LOCK:
+            o = conn.execute("SELECT * FROM orders WHERE pickup_no=? AND "
+                             "status='READY'", (pickup_no,)).fetchone()
+            if o is None:
+                bad("取餐号无效或尚未制作完成", 404)
+            conn.execute("UPDATE orders SET status='DONE', done_at=? WHERE order_id=?",
+                         (db.now(), o["order_id"]))
+            conn.commit()
+            return {"ok": True, "order_id": o["order_id"], "pickup_no": pickup_no}
+    finally:
+        conn.close()
+
+
+def admin_summary():
+    conn = db.connect()
+    today = db.now()[:10]
+    try:
+        revenue = conn.execute(
+            "SELECT COALESCE(SUM(amount),0) s FROM orders WHERE status IN "
+            "('MAKING','READY','DONE') AND substr(created_at,1,10)=?",
+            (today,)).fetchone()["s"]
+        cups = conn.execute(
+            "SELECT COALESCE(SUM(i.qty),0) s FROM order_items i JOIN orders o "
+            "ON o.order_id=i.order_id WHERE o.status IN ('MAKING','READY','DONE') "
+            "AND substr(o.created_at,1,10)=?", (today,)).fetchone()["s"]
+        orders = conn.execute(
+            "SELECT COUNT(*) c FROM orders WHERE substr(created_at,1,10)=?",
+            (today,)).fetchone()["c"]
+        done = conn.execute(
+            "SELECT COUNT(*) c FROM orders WHERE status='DONE' AND "
+            "substr(created_at,1,10)=?", (today,)).fetchone()["c"]
+        low = conn.execute(
+            "SELECT material_id,name,stock_qty,safety_qty FROM materials "
+            "WHERE stock_qty < safety_qty ORDER BY stock_qty").fetchall()
+        avg_wait = conn.execute(
+            "SELECT AVG((julianday(done_at)-julianday(created_at))*24*60) a "
+            "FROM orders WHERE status='DONE' AND done_at IS NOT NULL").fetchone()["a"]
+        return {"ok": True, "date": today,
+                "revenue": round(revenue, 2), "cups": cups, "orders": orders,
+                "done": done,
+                "avg_wait_minutes": round(avg_wait, 1) if avg_wait is not None else None,
+                "low_stock": [rowdict(r) for r in low]}
+    finally:
+        conn.close()
+
+
+def materials_list():
+    conn = db.connect()
+    try:
+        rows = conn.execute("SELECT * FROM materials ORDER BY material_id").fetchall()
+        return {"ok": True, "materials": [rowdict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+def restock(payload):
+    mid = payload.get("material_id")
+    qty = float(payload.get("qty", 0))
+    if not mid or qty <= 0:
+        bad("参数不完整")
+    conn = db.connect()
+    try:
+        with LOCK:
+            conn.execute("UPDATE materials SET stock_qty = stock_qty + ? "
+                         "WHERE material_id=?", (qty, mid))
+            conn.commit()
+            return {"ok": True}
+    finally:
+        conn.close()
+
+
+# --------------------------------------------------------------------- HTTP
+ROUTES = [
+    (r"^GET /api/health$", lambda *a: {"ok": True, "service": "chaxu"}),
+    (r"^GET /api/store$", lambda *a: store_info()),
+    (r"^GET /api/menu$", lambda *a: menu()),
+    (r"^POST /api/orders$", lambda body, *a: create_order(body)),
+    (r"^GET /api/orders/(\d+)$", lambda body, oid: get_order(int(oid))),
+    (r"^POST /api/orders/(\d+)/pay$", lambda body, oid: pay_order(int(oid))),
+    (r"^POST /api/orders/(\d+)/cancel$", lambda body, oid: cancel_order(int(oid))),
+    (r"^GET /api/kds$", lambda *a: kds_list()),
+    (r"^POST /api/kds/(\d+)/start$", lambda body, t: task_action(int(t), "start")),
+    (r"^POST /api/kds/(\d+)/finish$", lambda body, t: task_action(int(t), "finish")),
+    (r"^POST /api/kds/(\d+)/priority$", lambda body, t: task_action(int(t), "priority")),
+    (r"^POST /api/call$", lambda *a: call_next()),
+    (r"^GET /api/screen$", lambda *a: screen_state()),
+    (r"^POST /api/pickup$", lambda body: pickup(body.get("pickup_no", ""))),
+    (r"^GET /api/admin/summary$", lambda *a: admin_summary()),
+    (r"^GET /api/admin/materials$", lambda *a: materials_list()),
+    (r"^POST /api/admin/restock$", lambda body: restock(body)),
+]
+
+MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8", ".png": "image/png",
+        ".svg": "image/svg+xml", ".ico": "image/x-icon"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "ChaXu/1.0"
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("[%s] %s\n" % (self.log_date_time_string(), fmt % args))
+
+    # ---------- 输出
+    def send_json(self, payload, code=200):
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_file(self, path):
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            self.send_error(404, "Not Found")
+            return
+        ext = os.path.splitext(path)[1].lower()
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(ext, "application/octet-stream"))
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def read_body(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            return {}
+        raw = self.rfile.read(length).decode("utf-8", "replace")
+        try:
+            return json.loads(raw) if raw.strip() else {}
+        except json.JSONDecodeError:
+            bad("请求体不是合法 JSON")
+
+    # ---------- 路由
+    def do_GET(self):
+        self.dispatch("GET")
+
+    def do_POST(self):
+        self.dispatch("POST")
+
+    def dispatch(self, method):
+        path = urlparse(self.path).path
+        if path.startswith("/api/"):
+            body = self.read_body() if method == "POST" else {}
+            for pattern, fn in ROUTES:
+                m = re.match(pattern, "%s %s" % (method, path))
+                if m:
+                    try:
+                        with LOCK:
+                            result = fn(body, *m.groups())
+                        self.send_json(result)
+                    except ApiError as e:
+                        self.send_json({"ok": False, "error": e.msg}, e.code)
+                    except Exception:
+                        traceback.print_exc()
+                        self.send_json({"ok": False, "error": "服务器内部错误"}, 500)
+                    return
+            self.send_json({"ok": False, "error": "接口不存在"}, 404)
+            return
+        # 静态文件
+        if path == "/":
+            path = "/index.html"
+        safe = os.path.normpath(os.path.join(STATIC, path.lstrip("/")))
+        if not safe.startswith(STATIC):
+            self.send_error(403, "Forbidden")
+            return
+        self.send_file(safe)
+
+
+def main():
+    port = 8000
+    if "--port" in sys.argv:
+        port = int(sys.argv[sys.argv.index("--port") + 1])
+    db.init_db()
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print("茶序 demo 已启动：http://127.0.0.1:%d/" % port)
+    print("  顾客点单 /  后厨 /kds.html  叫号屏 /screen.html  店长看板 /admin.html")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\n已停止")
+
+
+if __name__ == "__main__":
+    main()

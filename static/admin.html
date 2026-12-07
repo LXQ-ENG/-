@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 店长看板</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 店长看板</span>
+  <span class="store" id="date"></span>
+  <nav>
+    <a href="/">点单</a><a href="/kds.html">后厨</a>
+    <a href="/screen.html">叫号屏</a><a href="/admin.html" class="active">店长看板</a>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="grid stats" style="margin-bottom:16px">
+    <div class="card"><div class="muted">今日营业额</div><div class="big-number" id="revenue" style="font-size:32px">--</div></div>
+    <div class="card"><div class="muted">今日下单</div><div class="big-number" id="orders" style="font-size:32px">--</div></div>
+    <div class="card"><div class="muted">出杯数</div><div class="big-number" id="cups" style="font-size:32px">--</div></div>
+    <div class="card"><div class="muted">平均取餐时长</div><div class="big-number" id="wait" style="font-size:32px">--</div></div>
+  </div>
+
+  <div class="grid cols-3">
+    <div class="card">
+      <h2>原料库存</h2>
+      <p class="muted">低于安全库存的原料会标红，可一键补货</p>
+      <table>
+        <thead><tr><th>编号</th><th>原料</th><th>库存</th><th>安全线</th><th>状态</th><th>补货</th></tr></thead>
+        <tbody id="materials"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>库存预警</h2>
+      <div id="alerts"><p class="muted">暂无预警</p></div>
+      <h2 style="margin-top:18px">快捷补货</h2>
+      <p class="muted">点击按 +5 单位补货，演示用</p>
+      <div id="quick"></div>
+    </div>
+  </div>
+  <footer class="foot">茶序 · 智慧奶茶门店运营系统 · 第 40 组</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+async function load(){
+  const s=await api('/api/admin/summary');
+  $('date').textContent = s.date + ' · 已完成 ' + s.done + ' 单';
+  $('revenue').textContent = '￥' + s.revenue.toFixed(2);
+  $('orders').textContent = s.orders;
+  $('cups').textContent = s.cups;
+  $('wait').textContent = s.avg_wait_minutes ? s.avg_wait_minutes + ' 分钟' : '—';
+
+  const m=await api('/api/admin/materials');
+  const tb=$('materials'); tb.innerHTML='';
+  m.materials.forEach(x=>{
+    const low=x.stock_qty < x.safety_qty;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${x.material_id}</td><td>${x.name}</td>
+      <td>${x.stock_qty.toFixed(2)} ${x.unit}</td><td>${x.safety_qty}</td>
+      <td>${low?'<span class="pill danger">不足</span>':'<span class="pill">正常</span>'}</td>
+      <td><button class="btn small ghost" data-id="${x.material_id}">+5</button></td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>restock(b.dataset.id));
+
+  $('alerts').innerHTML = s.low_stock.length
+    ? s.low_stock.map(x=>`<p><span class="pill warn">${x.name}</span> 剩余 ${x.stock_qty.toFixed(2)}，安全线 ${x.safety_qty}</p>`).join('')
+    : '<p class="muted">暂无预警</p>';
+
+  $('quick').innerHTML='';
+  s.low_stock.slice(0,4).forEach(x=>{
+    const b=document.createElement('button');
+    b.className='btn small'; b.style.margin='4px 6px 0 0';
+    b.textContent='补 '+x.name; b.onclick=()=>restock(x.material_id);
+    $('quick').appendChild(b);
+  });
+}
+async function restock(id){
+  try{await api('/api/admin/restock',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({material_id:id,qty:5})});
+    toast('已补货 +5'); load();}catch(e){toast(e.message);}
+}
+load(); setInterval(load,5000);
+</script>
+</body>
+</html>

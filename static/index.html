@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 点单</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 ChaXu</span>
+  <span class="store" id="storeName">门店加载中…</span>
+  <span class="pill" id="queuePill">排队 0 杯</span>
+  <nav>
+    <a href="/" class="active">点单</a>
+    <a href="/kds.html">后厨</a>
+    <a href="/screen.html">叫号屏</a>
+    <a href="/admin.html">店长看板</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="grid cols-3">
+    <div class="card">
+      <h2>菜单</h2>
+      <p class="muted" id="etaHint">预计等待时间按当前排队杯数估算</p>
+      <div class="products" id="products"></div>
+    </div>
+
+    <div class="card">
+      <h2>购物车</h2>
+      <div id="cart"></div>
+      <div class="total">
+        <span>合计</span>
+        <b id="total">￥0.00</b>
+      </div>
+      <button class="btn" id="submitBtn" style="width:100%">提交订单</button>
+      <div id="payArea" style="margin-top:14px;display:none">
+        <button class="btn accent" id="payBtn" style="width:100%">模拟支付</button>
+        <p class="muted">演示环境：点击即视为微信支付成功</p>
+      </div>
+      <div id="result" style="margin-top:14px"></div>
+    </div>
+  </div>
+  <footer class="foot">茶序 · 智慧奶茶门店运营系统 · 课程实践演示（第 40 组）</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const state = { cart: [], orderId: null, etas: 0 };
+const $ = id => document.getElementById(id);
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || '请求失败');
+  return j;
+}
+function money(n) { return '￥' + Number(n).toFixed(2); }
+
+async function loadStore() {
+  try {
+    const j = await api('/api/store');
+    $('storeName').textContent = j.store + ' · ' + j.hours;
+    $('queuePill').textContent = '排队 ' + j.queue_cups + ' 杯 · 约 ' + j.eta_minutes + ' 分钟';
+    $('etaHint').textContent = '当前排队 ' + j.queue_cups + ' 杯，预计等待约 ' + j.eta_minutes + ' 分钟';
+  } catch (e) { $('storeName').textContent = '门店离线'; }
+}
+
+async function loadMenu() {
+  const j = await api('/api/menu');
+  const box = $('products'); box.innerHTML = '';
+  const groups = {};
+  j.products.forEach(p => (groups[p.category] = groups[p.category] || []).push(p));
+  for (const [cat, list] of Object.entries(groups)) {
+    const h = document.createElement('h3');
+    h.textContent = cat; h.style.gridColumn = '1/-1'; h.style.margin = '6px 0 0';
+    box.appendChild(h);
+    list.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'product';
+      el.innerHTML = `<div class="name">${p.name}</div>
+        <div class="price">${money(p.price)}</div>
+        ${p.available ? '' : '<span class="pill danger">原料不足</span>'}`;
+      const btn = document.createElement('button');
+      btn.textContent = '加入购物车';
+      btn.disabled = !p.available;
+      btn.onclick = () => addToCart(p);
+      el.appendChild(btn);
+      box.appendChild(el);
+    });
+  }
+}
+
+function addToCart(p) {
+  const line = state.cart.find(x => x.sku === p.sku);
+  if (line) line.qty += 1;
+  else state.cart.push({ sku: p.sku, name: p.name, price: p.price, qty: 1,
+                         sugar: '半糖', ice: '少冰', toppings: '' });
+  renderCart();
+}
+
+function renderCart() {
+  const box = $('cart');
+  if (!state.cart.length) {
+    box.innerHTML = '<p class="muted">购物车是空的，点左边的商品加进来。</p>';
+    $('total').textContent = money(0); $('submitBtn').disabled = true; return;
+  }
+  box.innerHTML = '';
+  state.cart.forEach((x, i) => {
+    const el = document.createElement('div');
+    el.className = 'cart-item';
+    el.innerHTML = `<span class="grow">${x.name}<br><span class="muted">${money(x.price)} × ${x.qty}</span></span>
+      <select data-i="${i}" data-k="sugar">
+        ${['无糖','三分糖','半糖','七分糖','全糖'].map(s => `<option ${x.sugar===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <select data-i="${i}" data-k="ice">
+        ${['热饮','少冰','正常冰','多冰'].map(s => `<option ${x.ice===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <select data-i="${i}" data-k="qty">
+        ${[1,2,3,4,5].map(n => `<option value="${n}" ${x.qty===n?'selected':''}>×${n}</option>`).join('')}
+      </select>
+      <button class="btn small ghost" data-del="${i}">删</button>`;
+    box.appendChild(el);
+  });
+  box.querySelectorAll('select').forEach(sel => {
+    sel.onchange = e => {
+      const { i, k } = e.target.dataset;
+      state.cart[i][k] = k === 'qty' ? Number(e.target.value) : e.target.value;
+      renderCart();
+    };
+  });
+  box.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = e => { state.cart.splice(Number(e.target.dataset.del), 1); renderCart(); };
+  });
+  const total = state.cart.reduce((s, x) => s + x.price * x.qty, 0);
+  $('total').textContent = money(total);
+  $('submitBtn').disabled = false;
+}
+
+$('submitBtn').onclick = async () => {
+  try {
+    const j = await api('/api/orders', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: state.cart, channel: 'miniapp' })
+    });
+    state.orderId = j.order_id;
+    $('payArea').style.display = 'block';
+    $('submitBtn').disabled = true;
+    $('result').innerHTML = `<p class="pill">订单已创建 · 待支付 · 取餐号 ${j.pickup_no} · 应付 <b>${money(j.amount)}</b></p>`;
+    toast('订单已创建，请支付');
+  } catch (e) { toast(e.message); }
+};
+
+$('payBtn').onclick = async () => {
+  try {
+    const j = await api(`/api/orders/${state.orderId}/pay`, { method: 'POST' });
+    $('payArea').style.display = 'none';
+    toast('支付成功');
+    pollOrder();
+    setInterval(pollOrder, 3000);
+  } catch (e) { toast(e.message); }
+};
+
+const STATUS = { MAKING: '制作中', READY: '待取餐', DONE: '已完成', CANCELLED: '已取消' };
+async function pollOrder() {
+  if (!state.orderId) return;
+  const j = await api(`/api/orders/${state.orderId}`);
+  const o = j.order;
+  const items = o.items.map(i => `${i.name} × ${i.qty}`).join('、');
+  $('result').innerHTML = `
+    <div class="card" style="box-shadow:none;background:var(--brand-soft)">
+      <div class="muted">取餐号</div>
+      <div class="big-number">${o.pickup_no}</div>
+      <p><span class="pill ${o.status==='READY'?'warn':''}">${o.status_cn}</span></p>
+      <p class="muted">${items}</p>
+      ${o.status === 'MAKING' ? `<p>前面还有 <b>${o.ahead_cups}</b> 杯，预计 <b>${o.eta_minutes}</b> 分钟</p>` : ''}
+      ${o.status === 'READY' ? '<p><b>请到柜台取餐</b></p>' : ''}
+      ${o.status === 'DONE' ? '<p>已取餐，祝您用餐愉快。</p>' : ''}
+    </div>`;
+}
+
+loadStore(); loadMenu(); renderCart();
+setInterval(loadStore, 5000);
+</script>
+</body>
+</html>
