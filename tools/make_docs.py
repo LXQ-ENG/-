@@ -181,6 +181,19 @@ class Doc:
                                              for v in row) + " |")
         self.md.append("")
 
+    def image(self, path, width_cm=15.0, caption=None):
+        p = self.d.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(6)
+        p.paragraph_format.space_after = Pt(2)
+        p.add_run().add_picture(path, width=Cm(width_cm))
+        if caption:
+            cp = self.d.add_paragraph()
+            cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            cp.paragraph_format.space_after = Pt(8)
+            set_font(cp.add_run(caption), FONT, 9, True)
+            self.md += ["![%s](%s)" % (caption, os.path.basename(path)), ""]
+
     def cover(self, title, subtitle=""):
         for _ in range(2):
             self.d.add_paragraph()
