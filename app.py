@@ -435,6 +435,14 @@ def member_detail(phone):
     return {"ok": True, "member": m}
 
 
+def member_coupons(phone):
+    from core import coupons, members
+    m = members.get_by_phone(phone)
+    if m is None:
+        bad("会员不存在", 404)
+    return {"ok": True, "coupons": coupons.list_for_member(m["member_id"])}
+
+
 def coupon_issue(body):
     from core import coupons
     coupons.seed_templates()
@@ -470,6 +478,41 @@ def audit_recent():
     return {"ok": True, "items": audit.query(limit=50)}
 
 
+def edge_state():
+    from edge import sync
+    sync.init_schema()
+    return {"ok": True, "queue_depth": sync.queue_depth(),
+            "conflicts": sync.conflicts()}
+
+
+def edge_resolve(body, cid):
+    from edge import sync
+    resolution = (body.get("resolution") or "").upper()
+    sync.resolve_conflict(int(cid), resolution)
+    return {"ok": True}
+
+
+def pay_create(body):
+    from core import payments
+    p = payments.create(int(body.get("order_id", 0)),
+                        float(body.get("amount", 0)),
+                        body.get("channel", "WECHAT"))
+    return {"ok": True, "payment": p}
+
+
+def pay_summary(date=None):
+    import time as _time
+    from core import payments
+    d = date or _time.strftime("%Y-%m-%d")
+    return {"ok": True, "date": d, "summary": payments.daily_summary(d)}
+
+
+def pay_reconcile(body):
+    from core import payments
+    return {"ok": True, "result": payments.reconcile(
+        body.get("channel", "WECHAT"), body.get("bill_date", ""))}
+
+
 ROUTES = [
     (r"^GET /api/health$", lambda *a: {"ok": True, "service": "chaxu"}),
     (r"^GET /api/store$", lambda *a: store_info()),
@@ -489,11 +532,19 @@ ROUTES = [
     (r"^GET /api/admin/summary$", lambda *a: admin_summary()),
     (r"^POST /api/members$", lambda body: member_register(body)),
     (r"^GET /api/members/(\d{11})$", lambda body, phone: member_detail(phone)),
+    (r"^GET /api/members/(\d{11})/coupons$",
+     lambda body, phone: member_coupons(phone)),
     (r"^POST /api/coupons/issue$", lambda body: coupon_issue(body)),
     (r"^POST /api/coupons/validate$", lambda body: coupon_check(body)),
     (r"^POST /api/auth/login$", lambda body: auth_login(body)),
     (r"^GET /api/reports/daily$", lambda *a: report_today()),
     (r"^GET /api/audit$", lambda *a: audit_recent()),
+    (r"^GET /api/edge$", lambda *a: edge_state()),
+    (r"^POST /api/edge/conflicts/(\d+)/resolve$",
+     lambda body, cid: edge_resolve(body, cid)),
+    (r"^POST /api/payments$", lambda body: pay_create(body)),
+    (r"^GET /api/payments/summary$", lambda *a: pay_summary()),
+    (r"^POST /api/payments/reconcile$", lambda body: pay_reconcile(body)),
     (r"^GET /api/admin/materials$", lambda *a: materials_list()),
     (r"^POST /api/admin/restock$", lambda body: restock(body)),
 ]

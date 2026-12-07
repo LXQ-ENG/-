@@ -1,0 +1,48 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: chaxu-api
+    ports:
+      - "8000:8000"
+    environment:
+      CHAXU_DB: /data/chaxu.db
+      CHAXU_SECRET: change-me-in-production
+      TZ: Asia/Shanghai
+    volumes:
+      - chaxu-data:/data
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: chaxu-gateway
+    command: ["python", "-m", "devices.gateway", "--host", "0.0.0.0", "--port", "9100"]
+    ports:
+      - "9100:9100"
+    environment:
+      CHAXU_DB: /data/chaxu.db
+      TZ: Asia/Shanghai
+    volumes:
+      - chaxu-data:/data
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  screen:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: chaxu-screen
+    command: ["python", "-m", "devices.simulator", "--type", "screen",
+              "--id", "SCR-DOCKER", "--host", "gateway", "--port", "9100"]
+    environment:
+      TZ: Asia/Shanghai
+    depends_on:
+      - gateway
+    restart: unless-stopped
+
+volumes:
+  chaxu-data:

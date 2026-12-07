@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 会员中心</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .level{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
+  .L-NORMAL{background:#e5e7eb;color:#374151}
+  .L-SILVER{background:#e5e7eb;color:#4b5563}
+  .L-GOLD{background:#fef3c7;color:#92400e}
+  .L-BLACK{background:#111827;color:#f9fafb}
+  .coupon{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:flex;gap:12px;align-items:center}
+  .coupon .val{font-size:22px;font-weight:800;color:var(--danger);width:90px;text-align:center}
+  .coupon.used{opacity:.5}
+  .progress{height:8px;background:#eef2f7;border-radius:999px;overflow:hidden;margin:8px 0}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#34d399)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 会员中心</span>
+  <span class="store">积分 · 等级 · 券包</span>
+  <nav>
+    <a href="/">点单</a><a href="/kds.html">后厨</a><a href="/screen.html">叫号屏</a>
+    <a href="/admin.html">看板</a><a href="/ops.html">运维台</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="grid cols-3">
+    <div class="card">
+      <h2>会员登录 / 注册</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="phone" placeholder="手机号" maxlength="11" style="flex:1;min-width:150px;padding:9px;border:1px solid var(--line);border-radius:10px">
+        <input id="nick" placeholder="昵称（可选）" style="flex:1;min-width:120px;padding:9px;border:1px solid var(--line);border-radius:10px">
+        <button class="btn" id="regBtn">注册</button>
+        <button class="btn ghost" id="queryBtn">查询</button>
+      </div>
+      <div id="memberBox" style="margin-top:16px"></div>
+    </div>
+
+    <div class="card">
+      <h2>我的券包</h2>
+      <div id="coupons"><p class="muted">登录后显示可用券</p></div>
+      <h2 style="margin-top:18px">领券</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="tpl" style="padding:9px;border:1px solid var(--line);border-radius:10px">
+          <option value="CP-NEW5">新人 5 元券</option>
+          <option value="CP-FULL20">满 20 减 3</option>
+          <option value="CP-90">9 折券</option>
+        </select>
+        <button class="btn" id="issueBtn">领取</button>
+      </div>
+      <p class="muted" id="issueHint"></p>
+    </div>
+  </div>
+  <footer class="foot">茶序 · 智慧奶茶门店运营系统 · 会员体系演示</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const LEVEL = {NORMAL:'普通会员',SILVER:'银卡会员',GOLD:'金卡会员',BLACK:'黑金会员'};
+const NEXT = {NORMAL:200,SILVER:1000,GOLD:5000,BLACK:null};
+const RATE = {NORMAL:1,SILVER:1.2,GOLD:1.5,BLACK:2};
+let current = null;
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+function renderMember(m){
+  current = m;
+  const next = NEXT[m.level];
+  const pct = next ? Math.min(100, m.total_spent / next * 100) : 100;
+  $('memberBox').innerHTML = `
+    <p><span class="level L-${m.level}">${LEVEL[m.level]||m.level}</span>
+       <b style="margin-left:8px">${m.nickname||m.phone}</b></p>
+    <p class="muted">积分倍率 ×${RATE[m.level]}　累计消费 ￥${m.total_spent.toFixed(2)}</p>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <p class="muted">${next ? `再消费 ￥${(next-m.total_spent).toFixed(2)} 升级 ${LEVEL[Object.keys(NEXT).find(k=>NEXT[k]===next)]}` : '已是最高等级'}</p>
+    <p style="font-size:26px;font-weight:800;color:var(--brand)">${m.points} <span style="font-size:14px;color:var(--muted)">积分</span></p>`;
+  loadCoupons(m.member_id);
+}
+
+async function loadCoupons(mid){
+  const r = await fetch('/api/coupons/validate').catch(()=>null);  // 占位，实际用列表接口
+  const conn = await fetch(`/api/members/${current.phone}/coupons`).catch(()=>null);
+  if(conn && conn.ok){
+    const j = await conn.json();
+    renderCoupons(j.coupons||[]);
+  } else {
+    $('coupons').innerHTML = '<p class="muted">券包接口未启用</p>';
+  }
+}
+
+function renderCoupons(list){
+  if(!list.length){ $('coupons').innerHTML='<p class="muted">还没有券，去右边领一张</p>'; return; }
+  $('coupons').innerHTML = list.map(c=>`
+    <div class="coupon ${c.status!=='UNUSED'?'used':''}">
+      <div class="val">${c.kind==='AMOUNT' ? '￥'+c.value : (c.value*10).toFixed(1)+'折'}</div>
+      <div style="flex:1">
+        <b>${c.name}</b>
+        <div class="muted">${c.code} · 有效期至 ${c.expire_at}</div>
+      </div>
+      <span class="pill ${c.status==='UNUSED'?'':'gray'}">${c.status==='UNUSED'?'可用':(c.status==='USED'?'已用':'已过期')}</span>
+    </div>`).join('');
+}
+
+$('regBtn').onclick = async () => {
+  try{
+    const j = await api('/api/members',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({phone:$('phone').value.trim(),nickname:$('nick').value.trim()})});
+    toast('注册成功'); renderMember(j.member);
+  }catch(e){toast(e.message);}
+};
+
+$('queryBtn').onclick = async () => {
+  try{
+    const j = await api(`/api/members/${$('phone').value.trim()}`);
+    renderMember(j.member);
+  }catch(e){toast(e.message);}
+};
+
+$('issueBtn').onclick = async () => {
+  if(!current) return toast('请先注册或查询会员');
+  try{
+    const j = await api('/api/coupons/issue',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({template_id:$('tpl').value,member_id:current.member_id})});
+    $('issueHint').textContent = '已领取：' + j.coupon.code;
+    toast('领券成功'); loadCoupons(current.member_id);
+  }catch(e){toast(e.message);}
+};
+</script>
+</body>
+</html>
