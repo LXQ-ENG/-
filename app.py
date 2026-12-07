@@ -112,12 +112,26 @@ def create_order(payload):
                 detail.append((sku, qty, it.get("sugar", "半糖"),
                                it.get("ice", "少冰"), it.get("toppings", "")))
             pickup = db.next_pickup_no(conn)
+            member_id = payload.get("member_id")
+            discount = 0.0
+            coupon_code = (payload.get("coupon_code") or "").strip()
+            if coupon_code:
+                from core import coupons
+                ok, reason, discount = coupons.validate(
+                    coupon_code, member_id, total)
+                if not ok:
+                    bad(reason)
+            amount = round(max(0.0, total - discount), 2)
             cur = conn.execute(
-                "INSERT INTO orders(pickup_no,channel,status,amount,created_at)"
-                " VALUES(?,?,?,?,?)",
-                (pickup, payload.get("channel", "miniapp"), "PENDING", total,
-                 db.now()))
+                "INSERT INTO orders(pickup_no,channel,status,amount,created_at,"
+                "member_id,discount) VALUES(?,?,?,?,?,?,?)",
+                (pickup, payload.get("channel", "miniapp"), "PENDING", amount,
+                 db.now(), member_id, discount))
             oid = cur.lastrowid
+            if coupon_code:
+                conn.execute(
+                    "INSERT INTO order_coupons(order_id,code,discount,created_at)"
+                    " VALUES(?,?,?,?)", (oid, coupon_code, discount, db.now()))
             conn.executemany(
                 "INSERT INTO order_items(order_id,sku,qty,sugar,ice,toppings)"
                 " VALUES(?,?,?,?,?,?)",
@@ -126,7 +140,7 @@ def create_order(payload):
             ahead = conn.execute("SELECT COUNT(*) c FROM tasks WHERE status IN "
                                  "('QUEUED','MAKING')").fetchone()["c"]
             return {"ok": True, "order_id": oid, "pickup_no": pickup,
-                    "amount": round(total, 2),
+                    "amount": amount, "discount": discount,
                     "eta_minutes": round(eta_seconds(conn, ahead) / 60)}
     finally:
         conn.close()
@@ -148,6 +162,25 @@ def pay_order(oid):
             conn.execute(
                 "INSERT INTO tasks(order_id,seq_no,priority,status,created_at)"
                 " VALUES(?,?,?,?,?)", (oid, seq, 0, "QUEUED", db.now()))
+            # 先提交订单与工单，避免后续跨连接写入时持锁冲突
+            conn.commit()
+            # 下单用券 → 核销；有会员 → 累计消费与积分；发支付成功通知
+            try:
+                from core import coupons, notify
+                row = conn.execute("SELECT code FROM order_coupons WHERE order_id=?",
+                                   (oid,)).fetchone()
+                if row:
+                    # 用券门槛按下单前的原始金额校验（amount 已是折后价）
+                    original = float(o["amount"]) + float(o["discount"] or 0)
+                    coupons.redeem(row["code"], order_id=oid,
+                                   member_id=o["member_id"], amount=original)
+                if o["member_id"]:
+                    from core import members
+                    members.add_spend(o["member_id"], o["amount"], "订单 %s" % oid)
+                notify.init_schema()
+                notify.notify_order_paid(o["pickup_no"], o["amount"], 5)
+            except Exception as exc:
+                sys.stderr.write("pay side-effects failed: %r\n" % (exc,))
             conn.commit()
             ahead = conn.execute(
                 "SELECT COUNT(*) c FROM tasks WHERE status IN ('QUEUED','MAKING') "
@@ -560,6 +593,22 @@ def reserve_cancel(body, rid):
     return {"ok": True, "reservation": reservations.cancel(int(rid))}
 
 
+def reserve_member(member_id):
+    from core import reservations
+    return {"ok": True, "reservations": reservations.list_member(int(member_id))}
+
+
+def transfers_list():
+    from core import stores
+    return {"ok": True, "transfers": stores.list_transfers()}
+
+
+def transfer_reject(body, tid):
+    from core import stores
+    return {"ok": True, "transfer": stores.reject_transfer(
+        int(tid), body.get("operator", ""))}
+
+
 def notifications_list():
     from core import notify
     notify.init_schema()
@@ -571,6 +620,29 @@ def notifications_dispatch():
     from core import notify
     notify.init_schema()
     return {"ok": True, "result": notify.dispatch()}
+
+
+def metrics_state():
+    from core import metrics
+    return {"ok": True, "metrics": metrics.metrics.snapshot()}
+
+
+def feedback_create(body):
+    from core import feedback
+    f = feedback.create(int(body.get("rating", 0)),
+                        order_id=body.get("order_id"),
+                        store_id=body.get("store_id"),
+                        sku=body.get("sku"),
+                        member_id=body.get("member_id"),
+                        tags=body.get("tags") or [],
+                        comment=body.get("comment", ""))
+    return {"ok": True, "feedback": f}
+
+
+def feedback_summary(store_id=None):
+    from core import feedback
+    return {"ok": True, "summary": feedback.summary(store_id=store_id),
+            "recent": feedback.recent(limit=10, store_id=store_id)}
 
 
 ROUTES = [
@@ -614,8 +686,17 @@ ROUTES = [
      lambda body, sid, day: slots_list(sid, day)),
     (r"^POST /api/reservations$", lambda body: reserve_create(body)),
     (r"^POST /api/reservations/(\d+)/cancel$", lambda body, rid: reserve_cancel(body, rid)),
+    (r"^GET /api/reservations/member/(\d+)$",
+     lambda body, mid: reserve_member(mid)),
+    (r"^GET /api/transfers$", lambda *a: transfers_list()),
+    (r"^POST /api/transfers/(\d+)/reject$",
+     lambda body, tid: transfer_reject(body, tid)),
     (r"^GET /api/notifications$", lambda *a: notifications_list()),
     (r"^POST /api/notifications/dispatch$", lambda *a: notifications_dispatch()),
+    (r"^GET /api/metrics$", lambda *a: metrics_state()),
+    (r"^POST /api/feedback$", lambda body: feedback_create(body)),
+    (r"^GET /api/feedback$", lambda *a: feedback_summary()),
+    (r"^GET /api/feedback/(\w+)$", lambda body, sid: feedback_summary(sid)),
     (r"^GET /api/admin/materials$", lambda *a: materials_list()),
     (r"^POST /api/admin/restock$", lambda body: restock(body)),
 ]
@@ -640,6 +721,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
+        self._record(code)
+
+    def _record(self, code):
+        """记录耗时与状态码，供 /api/metrics 使用。"""
+        try:
+            from core import metrics
+            started = getattr(self, "_started_at", None)
+            if started is None:
+                return
+            metrics.metrics.record(getattr(self, "_path", ""), code,
+                                   (time.time() - started) * 1000)
+        except Exception:
+            pass
 
     def send_file(self, path):
         try:
@@ -673,8 +767,22 @@ class Handler(BaseHTTPRequestHandler):
         self.dispatch("POST")
 
     def dispatch(self, method):
+        import time as _time
         path = urlparse(self.path).path
+        self._started_at = _time.time()
+        self._path = path
         if path.startswith("/api/"):
+            # 简易限流：按来源 IP 区分读写
+            try:
+                from core import ratelimit
+                kind = "write" if method == "POST" else "read"
+                ok, retry = ratelimit.check(kind, self.client_address[0])
+                if not ok:
+                    self.send_json({"ok": False, "error": "请求过于频繁，请稍后重试",
+                                    "retry_after": retry}, 429)
+                    return
+            except Exception:
+                pass
             body = self.read_body() if method == "POST" else {}
             for pattern, fn in ROUTES:
                 m = re.match(pattern, "%s %s" % (method, path))

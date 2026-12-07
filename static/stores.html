@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 门店与调拨</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .store-card{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .store-card h3{margin:0 0 6px}
+  .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#047857}
+  .badge.off{background:#fef2f2;color:#b91c1c}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 门店与调拨</span>
+  <span class="store">多门店库存 · 跨店调配</span>
+  <nav>
+    <a href="/">点单</a><a href="/reserve.html">预约</a><a href="/member.html">会员</a>
+    <a href="/stores.html" class="active">门店</a><a href="/ops.html">运维台</a>
+    <a href="/admin.html">看板</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="grid cols-3">
+    <div class="card">
+      <h2>门店列表</h2>
+      <div id="stores"></div>
+      <h2 style="margin-top:18px">区域汇总</h2>
+      <table><thead><tr><th>区域</th><th>门店数</th><th>总容量</th></tr></thead>
+        <tbody id="regions"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>发起调拨</h2>
+      <div style="display:grid;gap:8px">
+        <select id="from" style="padding:8px;border:1px solid var(--line);border-radius:10px"></select>
+        <select id="to" style="padding:8px;border:1px solid var(--line);border-radius:10px"></select>
+        <select id="material" style="padding:8px;border:1px solid var(--line);border-radius:10px"></select>
+        <input id="qty" type="number" min="0.1" step="0.1" value="5" style="padding:8px;border:1px solid var(--line);border-radius:10px">
+        <button class="btn" id="createBtn">创建调拨单</button>
+      </div>
+      <h2 style="margin-top:18px">调拨单</h2>
+      <table><thead><tr><th>ID</th><th>路线</th><th>原料</th><th>数量</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="transfers"></tbody></table>
+    </div>
+  </div>
+  <footer class="foot">茶序 · 智慧奶茶门店运营系统 · 多门店演示</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+async function loadStores(){
+  const j = await api('/api/stores');
+  $('stores').innerHTML = j.stores.map(s=>`<div class="store-card">
+    <h3>${s.name} <span class="badge ${s.status==='OPEN'?'':'off'}">${s.status==='OPEN'?'营业中':s.status}</span></h3>
+    <div class="muted">${s.store_id} · ${s.region} · ${s.address} · 容量 ${s.capacity}</div>
+  </div>`).join('');
+  const opts = j.stores.map(s=>`<option value="${s.store_id}">${s.name}</option>`).join('');
+  $('from').innerHTML = opts; $('to').innerHTML = opts;
+  if(j.stores.length>1) $('to').selectedIndex = 1;
+}
+
+async function loadMaterials(){
+  const j = await api('/api/admin/materials');
+  $('material').innerHTML = j.materials.map(m=>`<option value="${m.material_id}">${m.name}（${m.unit}）</option>`).join('');
+}
+
+async function loadTransfers(){
+  const j = await api('/api/transfers');
+  $('transfers').innerHTML = j.transfers.length ? j.transfers.map(t=>`<tr>
+    <td>${t.transfer_id}</td><td>${t.from_store} → ${t.to_store}</td>
+    <td>${t.material_id}</td><td>${t.qty}</td>
+    <td>${t.status==='PENDING'?'<span class="pill warn">待审批</span>':
+          t.status==='APPROVED'?'<span class="pill">已通过</span>':
+          '<span class="pill gray">已驳回</span>'}</td>
+    <td>${t.status==='PENDING'?`<button class="btn small" data-a="${t.transfer_id}">通过</button>
+        <button class="btn small ghost" data-r="${t.transfer_id}">驳回</button>`:''}</td></tr>`).join('')
+    : '<tr><td colspan="6" class="muted">暂无调拨单</td></tr>';
+  $('transfers').querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,'approve'));
+  $('transfers').querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>act(b.dataset.r,'reject'));
+}
+
+async function act(id, action){
+  try{
+    await api(`/api/transfers/${id}/${action}`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({operator:'manager'})});
+    toast(action==='approve'?'已通过并调整库存':'已驳回');
+    loadTransfers();
+  }catch(e){toast(e.message);}
+}
+
+$('createBtn').onclick = async () => {
+  try{
+    const j = await api('/api/transfers',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({from_store:$('from').value,to_store:$('to').value,
+        material_id:$('material').value,qty:Number($('qty').value),operator:'manager'})});
+    toast('已创建调拨单 #' + j.transfer.transfer_id);
+    loadTransfers();
+  }catch(e){toast(e.message);}
+};
+
+async function loadRegions(){
+  const j = await api('/api/stores');
+  const map = {};
+  j.stores.forEach(s=>{ map[s.region] = map[s.region] || {n:0,cap:0};
+    map[s.region].n++; map[s.region].cap += s.capacity; });
+  $('regions').innerHTML = Object.entries(map).map(([r,v])=>
+    `<tr><td>${r||'-'}</td><td>${v.n}</td><td>${v.cap}</td></tr>`).join('');
+}
+
+loadStores().then(()=>{loadMaterials();loadRegions();});
+loadTransfers();
+setInterval(loadTransfers, 5000);
+</script>
+</body>
+</html>

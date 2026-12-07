@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 预约自提</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .slot{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;
+        justify-content:space-between;align-items:center;margin-bottom:10px}
+  .slot.full{opacity:.5}
+  .slot .t{font-weight:700}
+  .bar{height:6px;background:#eef2f7;border-radius:999px;overflow:hidden;width:120px}
+  .bar i{display:block;height:100%;background:var(--brand)}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 预约自提</span>
+  <span class="store">选门店与时段，到店免排队</span>
+  <nav>
+    <a href="/">点单</a><a href="/reserve.html" class="active">预约</a>
+    <a href="/member.html">会员</a><a href="/stores.html">门店</a>
+    <a href="/kds.html">后厨</a><a href="/admin.html">看板</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="grid cols-3">
+    <div class="card">
+      <h2>选择时段</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <select id="store" style="padding:8px;border:1px solid var(--line);border-radius:10px"></select>
+        <input id="day" type="date" style="padding:8px;border:1px solid var(--line);border-radius:10px">
+        <button class="btn" id="loadBtn">查询</button>
+      </div>
+      <div id="slots"><p class="muted">选择门店和日期后查询</p></div>
+    </div>
+
+    <div class="card">
+      <h2>我的预约</h2>
+      <div id="mine"><p class="muted">填写手机号后显示</p></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <input id="phone" placeholder="会员手机号" maxlength="11" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:10px">
+        <button class="btn ghost" id="mineBtn">查询</button>
+      </div>
+    </div>
+  </div>
+  <footer class="foot">茶序 · 智慧奶茶门店运营系统 · 预约自提演示</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+let member = null, currentDay = null;
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+const today = new Date().toISOString().slice(0,10);
+$('day').value = today;
+$('day').min = today;
+
+async function loadStores(){
+  const j = await api('/api/stores');
+  $('store').innerHTML = j.stores.map(s=>`<option value="${s.store_id}">${s.name}（${s.region}）</option>`).join('');
+}
+
+async function loadSlots(){
+  const sid = $('store').value, day = $('day').value;
+  currentDay = day;
+  const j = await api(`/api/reservations/slots/${sid}/${day}`);
+  if(!j.slots.length){ $('slots').innerHTML='<p class="muted">当天暂无时段</p>'; return; }
+  $('slots').innerHTML = j.slots.map(s=>{
+    const pct = s.capacity ? Math.round(s.booked/s.capacity*100) : 0;
+    return `<div class="slot ${s.available?'':'full'}">
+      <div><div class="t">${s.start_at.slice(11,16)} - ${s.end_at.slice(11,16)}</div>
+        <div class="muted">剩余 ${s.remain} / ${s.capacity} 位</div></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <button class="btn small" data-slot="${s.slot_id}" ${s.available?'':'disabled'}>预约</button>
+    </div>`;
+  }).join('');
+  $('slots').querySelectorAll('button[data-slot]').forEach(b=>b.onclick=()=>book(Number(b.dataset.slot)));
+}
+
+async function book(slotId){
+  if(!member) return toast('请先在右侧输入手机号并查询会员');
+  try{
+    const j = await api('/api/reservations',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({member_id:member.member_id,store_id:$('store').value,slot_id:slotId})});
+    toast('预约成功：' + j.reservation.start_at.slice(11,16));
+    loadSlots(); loadMine();
+  }catch(e){toast(e.message);}
+}
+
+async function loadMine(){
+  const phone = $('phone').value.trim();
+  if(!phone) return;
+  try{
+    const m = await api(`/api/members/${phone}`);
+    member = m.member;
+    const list = await (await fetch(`/api/reservations/member/${member.member_id}`)).json();
+    if(!list.ok || !list.reservations.length){ $('mine').innerHTML='<p class="muted">暂无预约</p>'; return; }
+    $('mine').innerHTML = list.reservations.map(r=>`
+      <div class="slot">
+        <div><div class="t">${r.start_at.slice(5,16)}</div>
+          <div class="muted">${r.status==='BOOKED'?'待使用':(r.status==='CHECKED_IN'?'已到店':'已取消')}</div></div>
+        ${r.status==='BOOKED'?`<button class="btn small danger" data-c="${r.reservation_id}">取消</button>`:''}
+      </div>`).join('');
+    $('mine').querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{
+      try{await api(`/api/reservations/${b.dataset.c}/cancel`,{method:'POST'});
+        toast('已取消'); loadMine(); loadSlots();}catch(e){toast(e.message);}
+    });
+  }catch(e){ toast('会员不存在，请先到会员中心注册'); }
+}
+
+$('loadBtn').onclick = loadSlots;
+$('mineBtn').onclick = loadMine;
+loadStores().then(loadSlots);
+</script>
+</body>
+</html>

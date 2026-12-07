@@ -70,6 +70,14 @@ CREATE TABLE IF NOT EXISTS calls (
     repeated   INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS order_coupons (
+    order_id  INTEGER NOT NULL,
+    code      TEXT NOT NULL,
+    discount  REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (order_id)
+);
+
 CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -150,7 +158,18 @@ def init_db(force=False):
         conn.execute(
             "INSERT OR IGNORE INTO settings(key,value) VALUES('pickup_counter','0')")
         conn.commit()
+        ensure_columns(conn)
     conn.close()
+
+
+def ensure_columns(conn):
+    """轻量迁移：给已有数据库补上后加的列。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(orders)")}
+    if "member_id" not in cols:
+        conn.execute("ALTER TABLE orders ADD COLUMN member_id INTEGER")
+    if "discount" not in cols:
+        conn.execute("ALTER TABLE orders ADD COLUMN discount REAL NOT NULL DEFAULT 0")
+    conn.commit()
 
 
 def next_pickup_no(conn):
