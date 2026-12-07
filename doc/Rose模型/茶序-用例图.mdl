@@ -1,0 +1,906 @@
+(object Petal
+    version 45
+    _written "Rose 7.6.0109.2314"
+    charSet 134)
+
+(object Design "Logical View"
+    is_unit TRUE
+    is_loaded TRUE
+    attributes (list Attribute_Set)
+    quid "000000005C5F"
+    defaults (object defaults
+        rightMargin 0.250000
+        leftMargin 0.250000
+        topMargin 0.250000
+        bottomMargin 0.500000
+        pageOverlap 0.250000
+        clipIconLabels TRUE
+        autoResize TRUE
+        snapToGrid TRUE
+        gridX 16
+        gridY 16
+        defaultFont (object Font
+            size 10
+            face "Arial"
+            bold FALSE
+            italics FALSE
+            underline FALSE
+            strike FALSE
+            color 0
+            default_color TRUE)
+        showMessageNum 1
+        showClassOfObject TRUE
+        notation "Unified")
+    root_usecase_package (object Class_Category "Use Case View"
+        quid "000000005C31"
+        exportControl "Public"
+        global TRUE
+        logical_models (list unit_reference_list
+            (object Class "�˿�"
+                quid "000000005C33"
+                stereotype "Actor")
+            (object Class "�ŵ��Ա"
+                quid "000000005C34"
+                stereotype "Actor")
+            (object Class "����Ʋ�ʦ"
+                quid "000000005C35"
+                stereotype "Actor")
+            (object Class "�곤"
+                quid "000000005C36"
+                stereotype "Actor")
+            (object UseCase "ɨ��㵥"
+                quid "000000005C37")
+            (object UseCase "����֧��"
+                quid "000000005C38")
+            (object UseCase "�Ŷӽк�"
+                quid "000000005C39")
+            (object UseCase "����Эͬ"
+                quid "000000005C3A")
+            (object UseCase "ȡ�ͺ���"
+                quid "000000005C3B")
+            (object UseCase "��Ա���Ż�"
+                quid "000000005C3C")
+            (object UseCase "���Ԥ��"
+                quid "000000005C3D")
+            (object UseCase "������"
+                quid "000000005C3E")
+            (object UseCase "��Ӫ����"
+                quid "000000005C3F")
+            (object Association "$UNNAMED$C40"
+                quid "000000005C40"
+                roles (list role_list
+                    (object Role "$UNNAMED$C41"
+                        quid "000000005C41"
+                        supplier "Use Case View::ɨ��㵥"
+                        quidu "000000005C37"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C42"
+                        quid "000000005C42"
+                        supplier "Use Case View::�˿�"
+                        quidu "000000005C33")))
+            (object Association "$UNNAMED$C43"
+                quid "000000005C43"
+                roles (list role_list
+                    (object Role "$UNNAMED$C44"
+                        quid "000000005C44"
+                        supplier "Use Case View::����֧��"
+                        quidu "000000005C38"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C45"
+                        quid "000000005C45"
+                        supplier "Use Case View::�˿�"
+                        quidu "000000005C33")))
+            (object Association "$UNNAMED$C46"
+                quid "000000005C46"
+                roles (list role_list
+                    (object Role "$UNNAMED$C47"
+                        quid "000000005C47"
+                        supplier "Use Case View::�Ŷӽк�"
+                        quidu "000000005C39"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C48"
+                        quid "000000005C48"
+                        supplier "Use Case View::�˿�"
+                        quidu "000000005C33")))
+            (object Association "$UNNAMED$C49"
+                quid "000000005C49"
+                roles (list role_list
+                    (object Role "$UNNAMED$C4A"
+                        quid "000000005C4A"
+                        supplier "Use Case View::�Ŷӽк�"
+                        quidu "000000005C39"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C4B"
+                        quid "000000005C4B"
+                        supplier "Use Case View::�ŵ��Ա"
+                        quidu "000000005C34")))
+            (object Association "$UNNAMED$C4C"
+                quid "000000005C4C"
+                roles (list role_list
+                    (object Role "$UNNAMED$C4D"
+                        quid "000000005C4D"
+                        supplier "Use Case View::ȡ�ͺ���"
+                        quidu "000000005C3B"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C4E"
+                        quid "000000005C4E"
+                        supplier "Use Case View::�ŵ��Ա"
+                        quidu "000000005C34")))
+            (object Association "$UNNAMED$C4F"
+                quid "000000005C4F"
+                roles (list role_list
+                    (object Role "$UNNAMED$C50"
+                        quid "000000005C50"
+                        supplier "Use Case View::����Эͬ"
+                        quidu "000000005C3A"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C51"
+                        quid "000000005C51"
+                        supplier "Use Case View::����Ʋ�ʦ"
+                        quidu "000000005C35")))
+            (object Association "$UNNAMED$C52"
+                quid "000000005C52"
+                roles (list role_list
+                    (object Role "$UNNAMED$C53"
+                        quid "000000005C53"
+                        supplier "Use Case View::���Ԥ��"
+                        quidu "000000005C3D"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C54"
+                        quid "000000005C54"
+                        supplier "Use Case View::����Ʋ�ʦ"
+                        quidu "000000005C35")))
+            (object Association "$UNNAMED$C55"
+                quid "000000005C55"
+                roles (list role_list
+                    (object Role "$UNNAMED$C56"
+                        quid "000000005C56"
+                        supplier "Use Case View::������"
+                        quidu "000000005C3E"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C57"
+                        quid "000000005C57"
+                        supplier "Use Case View::�곤"
+                        quidu "000000005C36")))
+            (object Association "$UNNAMED$C58"
+                quid "000000005C58"
+                roles (list role_list
+                    (object Role "$UNNAMED$C59"
+                        quid "000000005C59"
+                        supplier "Use Case View::��Ӫ����"
+                        quidu "000000005C3F"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C5A"
+                        quid "000000005C5A"
+                        supplier "Use Case View::�곤"
+                        quidu "000000005C36")))
+            (object Association "$UNNAMED$C5B"
+                quid "000000005C5B"
+                roles (list role_list
+                    (object Role "$UNNAMED$C5C"
+                        quid "000000005C5C"
+                        supplier "Use Case View::��Ա���Ż�"
+                        quidu "000000005C3C"
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$C5D"
+                        quid "000000005C5D"
+                        supplier "Use Case View::�곤"
+                        quidu "000000005C36")))
+        )
+        logical_presentations (list unit_reference_list
+            (object UseCaseDiagram "���۵�ϵͳ����ͼ"
+                quid "000000005C32"
+                title "���۵�ϵͳ����ͼ"
+                zoom 100
+                max_height 28350
+                max_width 21600
+                origin_x 0
+                origin_y 0
+                items (list diagram_item_list
+                    (object ClassView "Class" "Use Case View::�˿�" @1
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (200, 260)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @1
+                            location (200, 420)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 325
+                            justify 0
+                            label "�˿�")
+                        icon "Actor"
+                        icon_style "Icon"
+                        line_color 3342489
+                        quidu "000000005C33"
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Use Case View::�ŵ��Ա" @2
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (200, 720)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @2
+                            location (200, 880)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 325
+                            justify 0
+                            label "�ŵ��Ա")
+                        icon "Actor"
+                        icon_style "Icon"
+                        line_color 3342489
+                        quidu "000000005C34"
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Use Case View::����Ʋ�ʦ" @3
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (200, 1180)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @3
+                            location (200, 1340)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 325
+                            justify 0
+                            label "����Ʋ�ʦ")
+                        icon "Actor"
+                        icon_style "Icon"
+                        line_color 3342489
+                        quidu "000000005C35"
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Use Case View::�곤" @4
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (1800, 720)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @4
+                            location (1800, 880)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 325
+                            justify 0
+                            label "�곤")
+                        icon "Actor"
+                        icon_style "Icon"
+                        line_color 3342489
+                        quidu "000000005C36"
+                        annotation 8
+                        autoResize TRUE)
+                    (object UseCaseView "Use Case View::ɨ��㵥" @5
+                        location (980, 200)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @5
+                            location (980, 338)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "ɨ��㵥")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C37"
+                        height 118)
+                    (object UseCaseView "Use Case View::����֧��" @6
+                        location (980, 430)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @6
+                            location (980, 568)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "����֧��")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C38"
+                        height 118)
+                    (object UseCaseView "Use Case View::�Ŷӽк�" @7
+                        location (980, 660)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @7
+                            location (980, 798)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "�Ŷӽк�")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C39"
+                        height 118)
+                    (object UseCaseView "Use Case View::����Эͬ" @8
+                        location (980, 890)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @8
+                            location (980, 1028)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "����Эͬ")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C3A"
+                        height 118)
+                    (object UseCaseView "Use Case View::ȡ�ͺ���" @9
+                        location (980, 1120)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @9
+                            location (980, 1258)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "ȡ�ͺ���")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C3B"
+                        height 118)
+                    (object UseCaseView "Use Case View::��Ա���Ż�" @10
+                        location (1520, 320)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @10
+                            location (1520, 458)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "��Ա���Ż�")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C3C"
+                        height 118)
+                    (object UseCaseView "Use Case View::���Ԥ��" @11
+                        location (1520, 550)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @11
+                            location (1520, 688)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "���Ԥ��")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C3D"
+                        height 118)
+                    (object UseCaseView "Use Case View::������" @12
+                        location (1520, 780)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @12
+                            location (1520, 918)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "������")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C3E"
+                        height 118)
+                    (object UseCaseView "Use Case View::��Ӫ����" @13
+                        location (1520, 1010)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @13
+                            location (1520, 1148)
+                            anchor_loc 1
+                            nlines 2
+                            max_width 630
+                            justify 0
+                            label "��Ӫ����")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005C3F"
+                        height 118)
+                    (object AssociationViewNew "$UNNAMED$C40" @14
+                        location (590, 230)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C40"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C41" @15
+                                Parent_View @14
+                                location (980, 200)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C41"
+                                client @14
+                                supplier @5
+                                vertices (list Points
+                                    (980, 200)
+                                    (200, 290))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C42" @16
+                                Parent_View @14
+                                location (200, 260)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C42"
+                                client @14
+                                supplier @1
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C43" @17
+                        location (590, 345)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C43"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C44" @18
+                                Parent_View @17
+                                location (980, 430)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C44"
+                                client @17
+                                supplier @6
+                                vertices (list Points
+                                    (980, 430)
+                                    (200, 290))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C45" @19
+                                Parent_View @17
+                                location (200, 260)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C45"
+                                client @17
+                                supplier @1
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C46" @20
+                        location (590, 460)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C46"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C47" @21
+                                Parent_View @20
+                                location (980, 660)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C47"
+                                client @20
+                                supplier @7
+                                vertices (list Points
+                                    (980, 660)
+                                    (200, 290))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C48" @22
+                                Parent_View @20
+                                location (200, 260)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C48"
+                                client @20
+                                supplier @1
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C49" @23
+                        location (590, 690)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C49"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C4A" @24
+                                Parent_View @23
+                                location (980, 660)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C4A"
+                                client @23
+                                supplier @7
+                                vertices (list Points
+                                    (980, 660)
+                                    (200, 750))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C4B" @25
+                                Parent_View @23
+                                location (200, 720)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C4B"
+                                client @23
+                                supplier @2
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C4C" @26
+                        location (590, 920)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C4C"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C4D" @27
+                                Parent_View @26
+                                location (980, 1120)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C4D"
+                                client @26
+                                supplier @9
+                                vertices (list Points
+                                    (980, 1120)
+                                    (200, 750))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C4E" @28
+                                Parent_View @26
+                                location (200, 720)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C4E"
+                                client @26
+                                supplier @2
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C4F" @29
+                        location (590, 1035)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C4F"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C50" @30
+                                Parent_View @29
+                                location (980, 890)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C50"
+                                client @29
+                                supplier @8
+                                vertices (list Points
+                                    (980, 890)
+                                    (200, 1210))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C51" @31
+                                Parent_View @29
+                                location (200, 1180)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C51"
+                                client @29
+                                supplier @3
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C52" @32
+                        location (860, 865)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C52"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C53" @33
+                                Parent_View @32
+                                location (1520, 550)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C53"
+                                client @32
+                                supplier @11
+                                vertices (list Points
+                                    (1520, 550)
+                                    (200, 1210))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C54" @34
+                                Parent_View @32
+                                location (200, 1180)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C54"
+                                client @32
+                                supplier @3
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C55" @35
+                        location (1660, 750)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C55"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C56" @36
+                                Parent_View @35
+                                location (1520, 780)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C56"
+                                client @35
+                                supplier @12
+                                vertices (list Points
+                                    (1520, 780)
+                                    (1800, 750))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C57" @37
+                                Parent_View @35
+                                location (1800, 720)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C57"
+                                client @35
+                                supplier @4
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C58" @38
+                        location (1660, 865)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C58"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C59" @39
+                                Parent_View @38
+                                location (1520, 1010)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C59"
+                                client @38
+                                supplier @13
+                                vertices (list Points
+                                    (1520, 1010)
+                                    (1800, 750))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C5A" @40
+                                Parent_View @38
+                                location (1800, 720)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C5A"
+                                client @38
+                                supplier @4
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$C5B" @41
+                        location (1660, 520)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005C5B"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$C5C" @42
+                                Parent_View @41
+                                location (1520, 320)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C5C"
+                                client @41
+                                supplier @10
+                                vertices (list Points
+                                    (1520, 320)
+                                    (1800, 750))
+                                line_style 0)
+                            (object RoleView "$UNNAMED$C5D" @43
+                                Parent_View @41
+                                location (1800, 720)
+                                stereotype TRUE
+                                line_color 3342489
+                                quidu "000000005C5D"
+                                client @41
+                                supplier @4
+                                line_style 0)))
+                ))))
+    root_category (object Class_Category "Logical View"
+        quid "000000005C60"
+        exportControl "Public"
+        global TRUE
+        logical_models (list unit_reference_list))
+    process_structure (object Processes
+        quid "000000005C61"
+        ProcsNDevs (list
+            (object Process_Diagram "Deployment View"
+                quid "000000005C62"
+                title "Deployment View"
+                zoom 100
+                max_height 28350
+                max_width 21600
+                origin_x 0
+                origin_y 0
+                items (list diagram_item_list))))
+)

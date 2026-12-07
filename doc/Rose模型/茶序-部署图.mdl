@@ -1,0 +1,335 @@
+(object Petal
+    version 45
+    _written "Rose 7.6.0109.2314"
+    charSet 134)
+
+(object Design "Logical View"
+    is_unit TRUE
+    is_loaded TRUE
+    attributes (list Attribute_Set)
+    quid "000000006B43"
+    defaults (object defaults
+        rightMargin 0.250000
+        leftMargin 0.250000
+        topMargin 0.250000
+        bottomMargin 0.500000
+        pageOverlap 0.250000
+        clipIconLabels TRUE
+        autoResize TRUE
+        snapToGrid TRUE
+        gridX 16
+        gridY 16
+        defaultFont (object Font
+            size 10
+            face "Arial"
+            bold FALSE
+            italics FALSE
+            underline FALSE
+            strike FALSE
+            color 0
+            default_color TRUE)
+        showMessageNum 1
+        showClassOfObject TRUE
+        notation "Unified")
+    root_usecase_package (object Class_Category "Use Case View"
+        quid "000000006B42"
+        exportControl "Public"
+        global TRUE
+        logical_models (list unit_reference_list)
+        logical_presentations (list unit_reference_list))
+    root_category (object Class_Category "Logical View"
+        quid "000000006B29"
+        exportControl "Public"
+        global TRUE
+        logical_models (list unit_reference_list
+            (object Class_Category "��ʾ���"
+                quid "000000006B2A"
+                exportControl "Public"
+                logical_models (list unit_reference_list
+                    (object Class "MainWindow"
+                        quid "000000006B44")
+                    (object Class "ChartView"
+                        quid "000000006B45")
+                ))
+            (object Class_Category "���ư�"
+                quid "000000006B2D"
+                exportControl "Public"
+                logical_models (list unit_reference_list
+                    (object Class "Controller"
+                        quid "000000006B46")
+                    (object Class "Dispatcher"
+                        quid "000000006B47")
+                ))
+            (object Class_Category "ͼ����"
+                quid "000000006B30"
+                exportControl "Public"
+                logical_models (list unit_reference_list
+                    (object Class "LineChart"
+                        quid "000000006B48")
+                    (object Class "CandleChart"
+                        quid "000000006B49")
+                ))
+            (object Class_Category "������"
+                quid "000000006B33"
+                exportControl "Public"
+                logical_models (list unit_reference_list
+                    (object Class "Logger"
+                        quid "000000006B4A")
+                    (object Class "Config"
+                        quid "000000006B4B")
+                    (object Class "Util"
+                        quid "000000006B4C")
+                ))
+            (object Class_Category "���ݷ��ʰ�"
+                quid "000000006B37"
+                exportControl "Public"
+                logical_models (list unit_reference_list
+                    (object Class "StockDAO"
+                        quid "000000006B4D")
+                    (object Class "UserDAO"
+                        quid "000000006B4E")
+                ))
+            (object Class_Category "�ɼ���"
+                quid "000000006B3A"
+                exportControl "Public"
+                logical_models (list unit_reference_list
+                    (object Class "Fetcher"
+                        quid "000000006B4F")
+                    (object Class "Scheduler"
+                        quid "000000006B50")
+                ))
+        )
+    )
+    root_subsystem (object SubSystem "Component View"
+        quid "000000006B11"
+        physical_models (list unit_reference_list
+            (object module "MainPage" "NotAModuleType" "NotAModulePart"
+                quid "000000006B12"
+                stereotype "component")
+            (object module "MainManager" "NotAModuleType" "NotAModulePart"
+                quid "000000006B13"
+                stereotype "component")
+            (object module "User" "NotAModuleType" "NotAModulePart"
+                quid "000000006B14"
+                stereotype "component")
+            (object module "Book" "NotAModuleType" "NotAModulePart"
+                quid "000000006B15"
+                stereotype "component")
+            (object module "Order" "NotAModuleType" "NotAModulePart"
+                quid "000000006B16"
+                stereotype "component")
+            (object module "OrderDetail" "NotAModuleType" "NotAModulePart"
+                quid "000000006B17"
+                stereotype "component")
+            (object module "ShoppingCart" "NotAModuleType" "NotAModulePart"
+                quid "000000006B18"
+                stereotype "component")
+        )
+    )
+    process_structure (object Processes
+        quid "000000006B1F"
+        ProcsNDevs (list
+            (object Processor "�˿��ֻ�"
+                quid "000000006B20")
+            (object Processor "�Ʒ�����"
+                quid "000000006B21")
+            (object Processor "�ŵ�����"
+                quid "000000006B22")
+            (object Processor "�ŵ��豸"
+                quid "000000006B23")
+            (object Processor "���ݾ�"
+                quid "000000006B24")
+            (object Connection
+                quid "000000006B25"
+                supplier "Deployment View::�Ʒ�����"
+                quidu "000000006B21"
+                client "Deployment View::�˿��ֻ�"
+                clid "000000006B20")
+            (object Connection
+                quid "000000006B26"
+                supplier "Deployment View::�ŵ�����"
+                quidu "000000006B22"
+                client "Deployment View::�Ʒ�����"
+                clid "000000006B21")
+            (object Connection
+                quid "000000006B27"
+                supplier "Deployment View::�ŵ��豸"
+                quidu "000000006B23"
+                client "Deployment View::�ŵ�����"
+                clid "000000006B22")
+            (object Connection
+                quid "000000006B28"
+                supplier "Deployment View::���ݾ�"
+                quidu "000000006B24"
+                client "Deployment View::�Ʒ�����"
+                clid "000000006B21")
+
+            (object Process_Diagram "����ͼ"
+                quid "000000006B51"
+                title "����ͼ"
+                zoom 100
+                max_height 28350
+                max_width 21600
+                origin_x 0
+                origin_y 0
+                items (list diagram_item_list
+                    (object ProcessorView "Deployment View::�˿��ֻ�" @201
+                        location (210, 450)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @201
+                            location (270, 528)
+                            fill_color 13434879
+                            anchor_loc 3
+                            nlines 2
+                            max_width 200
+                            label "�˿��ֻ�")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000006B20"
+                        width 720
+                        height 450
+                        autoResize TRUE)
+                    (object ProcessorView "Deployment View::�Ʒ�����" @202
+                        location (1680, 240)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @202
+                            location (1740, 318)
+                            fill_color 13434879
+                            anchor_loc 3
+                            nlines 2
+                            max_width 260
+                            label "�Ʒ�����")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000006B21"
+                        width 900
+                        height 570
+                        autoResize TRUE)
+                    (object ProcessorView "Deployment View::�ŵ�����" @203
+                        location (1680, 1140)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @203
+                            location (1740, 1218)
+                            fill_color 13434879
+                            anchor_loc 3
+                            nlines 2
+                            max_width 260
+                            label "�ŵ�����")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000006B22"
+                        width 900
+                        height 480
+                        autoResize TRUE)
+                    (object ProcessorView "Deployment View::�ŵ��豸" @204
+                        location (2940, 1140)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @204
+                            location (3000, 1218)
+                            fill_color 13434879
+                            anchor_loc 3
+                            nlines 2
+                            max_width 240
+                            label "�ŵ��豸")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000006B23"
+                        width 840
+                        height 480
+                        autoResize TRUE)
+                    (object ProcessorView "Deployment View::���ݾ�" @205
+                        location (2940, 360)
+                    font (object Font
+                        size 10
+                        face "Arial"
+                        bold FALSE
+                        italics FALSE
+                        underline FALSE
+                        strike FALSE
+                        color 0
+                        default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @205
+                            location (3000, 438)
+                            fill_color 13434879
+                            anchor_loc 3
+                            nlines 2
+                            max_width 240
+                            label "���ݾ�")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000006B24"
+                        width 840
+                        height 480
+                        autoResize TRUE)
+                    (object ConnectionView "" @206
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000006B25"
+                        client @201
+                        supplier @202
+                        line_style 0)
+                    (object ConnectionView "" @207
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000006B26"
+                        client @202
+                        supplier @203
+                        line_style 0)
+                    (object ConnectionView "" @208
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000006B27"
+                        client @203
+                        supplier @204
+                        line_style 0)
+                    (object ConnectionView "" @209
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000006B28"
+                        client @202
+                        supplier @205
+                        line_style 0)
+                ))))
+)
