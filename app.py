@@ -421,6 +421,55 @@ def restock(payload):
 
 
 # --------------------------------------------------------------------- HTTP
+def member_register(body):
+    from core import members
+    m = members.register(body.get("phone", ""), body.get("nickname", ""))
+    return {"ok": True, "member": m}
+
+
+def member_detail(phone):
+    from core import members
+    m = members.get_by_phone(phone)
+    if m is None:
+        bad("会员不存在", 404)
+    return {"ok": True, "member": m}
+
+
+def coupon_issue(body):
+    from core import coupons
+    coupons.seed_templates()
+    c = coupons.issue(body.get("template_id"), body.get("member_id"))
+    return {"ok": True, "coupon": c}
+
+
+def coupon_check(body):
+    from core import coupons
+    ok, reason, discount = coupons.validate(
+        body.get("code", ""), body.get("member_id"),
+        float(body.get("amount", 0)))
+    if not ok:
+        bad(reason)
+    return {"ok": True, "discount": discount}
+
+
+def auth_login(body):
+    from core import rbac
+    rbac.seed_users()
+    return {"ok": True, **rbac.login(body.get("username", ""),
+                                     body.get("password", ""))}
+
+
+def report_today():
+    import time as _time
+    from reports import etl
+    return {"ok": True, "report": etl.build_daily(_time.strftime("%Y-%m-%d"))}
+
+
+def audit_recent():
+    from core import audit
+    return {"ok": True, "items": audit.query(limit=50)}
+
+
 ROUTES = [
     (r"^GET /api/health$", lambda *a: {"ok": True, "service": "chaxu"}),
     (r"^GET /api/store$", lambda *a: store_info()),
@@ -438,6 +487,13 @@ ROUTES = [
     (r"^GET /api/devices$", lambda *a: device_state()),
     (r"^POST /api/pickup$", lambda body: pickup(body.get("pickup_no", ""))),
     (r"^GET /api/admin/summary$", lambda *a: admin_summary()),
+    (r"^POST /api/members$", lambda body: member_register(body)),
+    (r"^GET /api/members/(\d{11})$", lambda body, phone: member_detail(phone)),
+    (r"^POST /api/coupons/issue$", lambda body: coupon_issue(body)),
+    (r"^POST /api/coupons/validate$", lambda body: coupon_check(body)),
+    (r"^POST /api/auth/login$", lambda body: auth_login(body)),
+    (r"^GET /api/reports/daily$", lambda *a: report_today()),
+    (r"^GET /api/audit$", lambda *a: audit_recent()),
     (r"^GET /api/admin/materials$", lambda *a: materials_list()),
     (r"^POST /api/admin/restock$", lambda body: restock(body)),
 ]
