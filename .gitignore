@@ -3,3 +3,4 @@ __pycache__/
 *.db
 test_chaxu.db
 .venv/
+reports/out/

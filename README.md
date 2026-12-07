@@ -50,6 +50,11 @@ python app.py
 | 设备网关 | `devices/` | 叫号屏/打印机/制茶机的 TCP 行协议接入，含发件箱重试与设备模拟器 | TCP、行协议、Base64 |
 | 边缘同步 | `edge/` | 断网排队、按版本合并、冲突登记与消解 | SQLite、乐观并发 |
 | 遗留适配 | `legacy/` | 旧 POS CSV 导入（字段映射、幂等去重、对账报告） | CSV、ETL |
+| 会员域 | `core/members.py` | 注册、积分、四档等级（普通/银/金/黑金）、积分兑换 | SQLite |
+| 优惠券 | `core/coupons.py` | 满减/折扣券、发放、门槛校验、核销、过期扫描 | SQLite |
+| 权限 | `core/rbac.py` | 4 种角色、权限矩阵、PBKDF2 口令、HMAC 令牌 | hashlib / hmac |
+| 审计 | `core/audit.py` | 谁对什么做了什么、前后值、高危操作清单 | SQLite |
+| 报表 ETL | `reports/etl.py` + `sql/views.sql` | 日结、时段分布、商品结构、P90 等待、CSV 导出 | SQL 视图 |
 | 前端 | `static/` | 点单、KDS、叫号屏、店长看板 | HTML/CSS/JS |
 | 测试 | `tests/` | 24 个用例：接口全链路、设备协议、同步冲突、导入幂等 | unittest |
 
