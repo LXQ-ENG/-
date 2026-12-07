@@ -1,0 +1,16 @@
+﻿{
+  "mode": "write",
+  "concurrency": 5,
+  "requests": 60,
+  "ok": 60,
+  "errors": 0,
+  "error_rate": 0.0,
+  "wall_seconds": 2.81,
+  "qps": 21.38,
+  "avg_ms": 229.67,
+  "p50_ms": 204.45,
+  "p90_ms": 228.32,
+  "p99_ms": 641.88,
+  "max_ms": 659.95
+}
+

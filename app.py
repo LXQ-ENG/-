@@ -809,15 +809,16 @@ class Handler(BaseHTTPRequestHandler):
         self._started_at = _time.time()
         self._path = path
         if path.startswith("/api/"):
-            # 简易限流：按来源 IP 区分读写
+            # 简易限流：按来源 IP 区分读写（压测可用 CHAXU_RATE_DISABLED=1 关闭）
             try:
                 from core import ratelimit
-                kind = "write" if method == "POST" else "read"
-                ok, retry = ratelimit.check(kind, self.client_address[0])
-                if not ok:
-                    self.send_json({"ok": False, "error": "请求过于频繁，请稍后重试",
-                                    "retry_after": retry}, 429)
-                    return
+                if os.environ.get("CHAXU_RATE_DISABLED") != "1":
+                    kind = "write" if method == "POST" else "read"
+                    ok, retry = ratelimit.check(kind, self.client_address[0])
+                    if not ok:
+                        self.send_json({"ok": False, "error": "请求过于频繁，请稍后重试",
+                                        "retry_after": retry}, 429)
+                        return
             except Exception:
                 pass
             try:
