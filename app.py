@@ -561,17 +561,25 @@ def store_stock(store_id):
 
 def transfer_create(body):
     from core import stores
-    t = stores.create_transfer(body.get("from_store", ""), body.get("to_store", ""),
-                               body.get("material_id", ""),
-                               float(body.get("qty", 0)),
-                               body.get("note", ""), body.get("operator", ""))
+    try:
+        t = stores.create_transfer(body.get("from_store", ""),
+                                   body.get("to_store", ""),
+                                   body.get("material_id", ""),
+                                   float(body.get("qty", 0)),
+                                   body.get("note", ""),
+                                   body.get("operator", ""))
+    except stores.StoreError as exc:
+        bad(str(exc))
     return {"ok": True, "transfer": t}
 
 
 def transfer_approve(body, tid):
     from core import stores
-    return {"ok": True, "transfer": stores.approve_transfer(
-        int(tid), body.get("operator", ""))}
+    try:
+        t = stores.approve_transfer(int(tid), body.get("operator", ""))
+    except stores.StoreError as exc:
+        bad(str(exc))
+    return {"ok": True, "transfer": t}
 
 
 def slots_list(store_id, day):
@@ -622,6 +630,31 @@ def notifications_dispatch():
     return {"ok": True, "result": notify.dispatch()}
 
 
+def analytics_overview():
+    from core import analytics
+    return {"ok": True, **analytics.overview()}
+
+
+def report_products():
+    import time as _time
+    from reports import etl
+    day = _time.strftime("%Y-%m-%d")
+    return {"ok": True, "products": etl.build_product(day)}
+
+
+def health_deep():
+    from core import health
+    return {"ok": True, "result": health.deep_check()}
+
+
+def _version():
+    try:
+        from core import version
+        return version.VERSION
+    except Exception:
+        return "unknown"
+
+
 def metrics_state():
     from core import metrics
     return {"ok": True, "metrics": metrics.metrics.snapshot()}
@@ -646,7 +679,8 @@ def feedback_summary(store_id=None):
 
 
 ROUTES = [
-    (r"^GET /api/health$", lambda *a: {"ok": True, "service": "chaxu"}),
+    (r"^GET /api/health$", lambda *a: {"ok": True, "service": "chaxu",
+                                       "version": _version()}),
     (r"^GET /api/store$", lambda *a: store_info()),
     (r"^GET /api/menu$", lambda *a: menu()),
     (r"^POST /api/orders$", lambda body, *a: create_order(body)),
@@ -694,6 +728,9 @@ ROUTES = [
     (r"^GET /api/notifications$", lambda *a: notifications_list()),
     (r"^POST /api/notifications/dispatch$", lambda *a: notifications_dispatch()),
     (r"^GET /api/metrics$", lambda *a: metrics_state()),
+    (r"^GET /api/health/deep$", lambda *a: health_deep()),
+    (r"^GET /api/analytics/overview$", lambda *a: analytics_overview()),
+    (r"^GET /api/reports/products$", lambda *a: report_products()),
     (r"^POST /api/feedback$", lambda body: feedback_create(body)),
     (r"^GET /api/feedback$", lambda *a: feedback_summary()),
     (r"^GET /api/feedback/(\w+)$", lambda body, sid: feedback_summary(sid)),
@@ -783,7 +820,11 @@ class Handler(BaseHTTPRequestHandler):
                     return
             except Exception:
                 pass
-            body = self.read_body() if method == "POST" else {}
+            try:
+                body = self.read_body() if method == "POST" else {}
+            except ApiError as exc:
+                self.send_json({"ok": False, "error": exc.msg}, exc.code)
+                return
             for pattern, fn in ROUTES:
                 m = re.match(pattern, "%s %s" % (method, path))
                 if m:

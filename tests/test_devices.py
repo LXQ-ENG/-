@@ -94,10 +94,20 @@ class DeviceGatewayTest(unittest.TestCase):
             s.close()
 
     def test_06_outbox_retry_when_offline(self):
-        # 没有在线打印机时，指令应保持 PENDING 并累加重试次数
-        gateway.enqueue("printer", '{"cmd":"PRINT","text":"offline"}')
+        # 没有在线打印机时，指令不能被标记为已发送
+        marker = "offline-%d" % id(self)
+        gateway.enqueue("printer", '{"cmd":"PRINT","text":"%s"}' % marker)
         self.drain_once()
-        self.assertGreaterEqual(gateway.pending_count(), 1)
+        conn = gateway.connect()
+        try:
+            row = conn.execute(
+                "SELECT status, retries FROM device_outbox WHERE payload LIKE ?",
+                ("%" + marker + "%",)).fetchone()
+        finally:
+            conn.close()
+        self.assertIsNotNone(row, "指令未入发件箱")
+        self.assertNotEqual(row["status"], "SENT", "无在线设备时不应标记已发送")
+        self.assertGreaterEqual(row["retries"], 1, "应累加重试次数")
 
 
 if __name__ == "__main__":

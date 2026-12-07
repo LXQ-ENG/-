@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 数据看板</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  canvas{width:100%;height:220px;display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 数据看板</span>
+  <span class="store">今日经营 · 趋势 · 结构</span>
+  <nav>
+    <a href="/">点单</a><a href="/admin.html">店长看板</a>
+    <a href="/dashboard.html" class="active">数据看板</a>
+    <a href="/ops.html">运维台</a><a href="/stores.html">门店</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="grid stats" style="margin-bottom:16px">
+    <div class="card"><div class="muted">今日营业额</div><div class="big-number" id="k-rev" style="font-size:30px">--</div></div>
+    <div class="card"><div class="muted">今日订单</div><div class="big-number" id="k-ord" style="font-size:30px">--</div></div>
+    <div class="card"><div class="muted">今日出杯</div><div class="big-number" id="k-cup" style="font-size:30px">--</div></div>
+    <div class="card"><div class="muted">复购率（30 天）</div><div class="big-number" id="k-rep" style="font-size:30px">--</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>时段分布（订单数）</h2>
+      <canvas id="c-hour"></canvas>
+      <div class="legend"><span><i style="background:#0f766e"></i>订单数</span></div>
+    </div>
+    <div class="card">
+      <h2>客单价分层</h2>
+      <canvas id="c-ticket"></canvas>
+      <div class="legend" id="ticket-legend"></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h2>商品结构（近 30 天）</h2>
+      <canvas id="c-product"></canvas>
+    </div>
+    <div class="card">
+      <h2>同单商品组合 Top 5</h2>
+      <table><thead><tr><th>组合</th><th>同单次数</th></tr></thead>
+        <tbody id="affinity"></tbody></table>
+      <h2 style="margin-top:16px">接口耗时 P90（Top 5）</h2>
+      <table><thead><tr><th>接口</th><th>调用</th><th>P90</th></tr></thead>
+        <tbody id="metrics"></tbody></table>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+function drawBars(canvas, labels, values, color="#0f766e"){
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w*dpr; canvas.height = h*dpr;
+  const ctx = canvas.getContext("2d"); ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,h);
+  const padL=36, padB=24, padT=12, padR=8;
+  const max = Math.max(...values, 1);
+  const bw = (w-padL-padR)/values.length;
+  ctx.strokeStyle="#e5e7eb"; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y = padT + (h-padT-padB)*i/4;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke();
+    ctx.fillStyle="#9ca3af"; ctx.font="11px sans-serif";
+    ctx.fillText(String(Math.round(max*(4-i)/4)), 4, y+3);
+  }
+  values.forEach((v,i)=>{
+    const bh = (h-padT-padB)*v/max;
+    const x = padL + i*bw + bw*0.18, y = h-padB-bh;
+    ctx.fillStyle=color; ctx.fillRect(x, y, bw*0.64, bh);
+    ctx.fillStyle="#6b7280"; ctx.font="10px sans-serif";
+    if(labels[i] !== undefined) ctx.fillText(labels[i], x, h-padB+14);
+  });
+}
+
+async function load(){
+  try{
+    const s = await api('/api/admin/summary');
+    $('k-rev').textContent = '￥' + s.revenue.toFixed(2);
+    $('k-ord').textContent = s.orders;
+    $('k-cup').textContent = s.cups;
+
+    const j = await api('/api/analytics/overview');
+    $('k-rep').textContent = (j.repurchase.repurchase_rate*100).toFixed(1) + '%';
+
+    const hours = j.heatmap;
+    drawBars($('c-hour'), hours.map(h=>h.hour+'点'), hours.map(h=>h.orders));
+
+    const t = j.tickets.buckets;
+    const keys = Object.keys(t);
+    drawBars($('c-ticket'), keys, keys.map(k=>t[k]), "#f59e0b");
+    $('ticket-legend').innerHTML = '平均客单价 ￥' + j.tickets.avg_ticket.toFixed(2) +
+      '，共 ' + j.tickets.orders + ' 单';
+
+    const p = await api('/api/reports/products');
+    const top = (p.products||[]).slice(0,8);
+    drawBars($('c-product'), top.map(x=>x.name.slice(0,3)), top.map(x=>x.qty), "#0ea5e9");
+
+    $('affinity').innerHTML = (j.affinity||[]).length
+      ? j.affinity.map(a=>`<tr><td>${a.pair.join(' + ')}</td><td>${a.count}</td></tr>`).join('')
+      : '<tr><td colspan="2" class="muted">暂无组合数据</td></tr>';
+
+    const m = await api('/api/metrics');
+    const paths = Object.entries(m.metrics.by_path||{})
+      .sort((a,b)=>(b[1].p90_ms||0)-(a[1].p90_ms||0)).slice(0,5);
+    $('metrics').innerHTML = paths.length ? paths.map(([p,v])=>
+      `<tr><td>${p}</td><td>${v.count}</td><td>${v.p90_ms??'-'} ms</td></tr>`).join('')
+      : '<tr><td colspan="3" class="muted">暂无指标</td></tr>';
+  }catch(e){ toast(e.message); }
+}
+
+load(); setInterval(load, 10000);
+window.addEventListener('resize', ()=>load());
+</script>
+</body>
+</html>

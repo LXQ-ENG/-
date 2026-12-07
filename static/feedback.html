@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>茶序 · 评价与满意度</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .stars{display:flex;gap:6px;font-size:26px;cursor:pointer}
+  .stars span{color:#d1d5db}
+  .stars span.on{color:#f59e0b}
+  .tag{border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px;margin:4px 6px 0 0;display:inline-block}
+  .tag.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .fb{border-bottom:1px dashed var(--line);padding:10px 0}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="logo">茶序 · 评价</span>
+  <span class="store">顾客满意度 · 门店口碑</span>
+  <nav>
+    <a href="/">点单</a><a href="/dashboard.html">数据看板</a>
+    <a href="/feedback.html" class="active">评价</a><a href="/ops.html">运维台</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="grid cols-3">
+    <div class="card">
+      <h2>写评价</h2>
+      <div class="stars" id="stars"></div>
+      <div style="margin:10px 0">
+        <div id="tags"></div>
+      </div>
+      <textarea id="comment" rows="3" maxlength="500" placeholder="说说这杯奶茶怎么样（最多 500 字）"
+        style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px"></textarea>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <input id="orderId" placeholder="订单号（可选）" style="flex:1;padding:9px;border:1px solid var(--line);border-radius:10px">
+        <button class="btn" id="submit">提交评价</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>满意度概览</h2>
+      <div class="kv" id="kv"></div>
+      <h3 style="margin-top:14px">高频标签</h3>
+      <div id="tagStats"></div>
+      <h2 style="margin-top:18px">最近评价</h2>
+      <div id="recent"></div>
+    </div>
+  </div>
+  <footer class="foot">茶序 · 智慧奶茶门店运营系统 · 评价演示</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+const TAGS = ["口味好","出餐快","服务好","包装干净","性价比高","太甜","太慢","冰太多"];
+let rating = 5, picked = new Set();
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1700);}
+async function api(p,o){const r=await fetch(p,o);const j=await r.json();if(!j.ok)throw new Error(j.error||'失败');return j;}
+
+$('stars').innerHTML = [1,2,3,4,5].map(i=>`<span data-i="${i}" class="${i<=rating?'on':''}">★</span>`).join('');
+$('stars').querySelectorAll('span').forEach(s=>{
+  s.onclick = ()=>{ rating = Number(s.dataset.i);
+    $('stars').querySelectorAll('span').forEach(x=>x.classList.toggle('on', Number(x.dataset.i)<=rating)); };
+});
+
+$('tags').innerHTML = TAGS.map(t=>`<span class="tag" data-t="${t}">${t}</span>`).join('');
+$('tags').querySelectorAll('.tag').forEach(el=>{
+  el.onclick = ()=>{ const t = el.dataset.t;
+    if(picked.has(t)){picked.delete(t); el.classList.remove('on');}
+    else {picked.add(t); el.classList.add('on');} };
+});
+
+$('submit').onclick = async ()=>{
+  try{
+    const body = { rating, tags: [...picked], comment: $('comment').value.trim() };
+    if($('orderId').value.trim()) body.order_id = Number($('orderId').value.trim());
+    await api('/api/feedback', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)});
+    toast('感谢您的评价'); $('comment').value=''; picked.clear();
+    $('tags').querySelectorAll('.tag').forEach(x=>x.classList.remove('on'));
+    load();
+  }catch(e){ toast(e.message); }
+};
+
+async function load(){
+  const j = await api('/api/feedback');
+  const s = j.summary;
+  $('kv').innerHTML = `
+    <div>评价数<b>${s.count}</b></div>
+    <div>平均分<b>${s.avg_rating ?? '—'}</b></div>
+    <div>好评率<b>${s.good_rate!=null?(s.good_rate*100).toFixed(0)+'%':'—'}</b></div>
+    <div>差评率<b>${s.bad_rate!=null?(s.bad_rate*100).toFixed(0)+'%':'—'}</b></div>`;
+  $('tagStats').innerHTML = (s.top_tags||[]).length
+    ? s.top_tags.map(([t,c])=>`<span class="tag">${t} × ${c}</span>`).join('')
+    : '<p class="muted">暂无标签</p>';
+  $('recent').innerHTML = (j.recent||[]).length
+    ? j.recent.map(r=>`<div class="fb"><b>${'★'.repeat(r.rating)}</b>
+        <span class="muted">${r.created_at}</span>
+        <div>${r.comment || '（无文字评价）'}</div>
+        <div class="muted">${(r.tags||'').split(',').filter(Boolean).join(' · ')}</div></div>`).join('')
+    : '<p class="muted">还没有评价</p>';
+}
+
+load(); setInterval(load, 8000);
+</script>
+</body>
+</html>
