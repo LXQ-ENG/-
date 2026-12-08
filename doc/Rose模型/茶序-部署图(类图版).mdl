@@ -1,0 +1,442 @@
+(object Petal
+    version 45
+    _written "Rose 7.6.0109.2314"
+    charSet 134)
+
+(object Design "Logical View"
+    is_unit TRUE
+    is_loaded TRUE
+    attributes (list Attribute_Set)
+    quid "000000005D70"
+    defaults (object defaults
+        rightMargin 0.250000
+        leftMargin 0.250000
+        topMargin 0.250000
+        bottomMargin 0.500000
+        pageOverlap 0.250000
+        clipIconLabels TRUE
+        autoResize TRUE
+        snapToGrid TRUE
+        gridX 16
+        gridY 16
+        defaultFont (object Font
+            size 10
+            face "Arial"
+            bold FALSE
+            italics FALSE
+            underline FALSE
+            strike FALSE
+            color 0
+            default_color TRUE)
+        showMessageNum 1
+        showClassOfObject TRUE
+        notation "Unified")
+    root_usecase_package (object Class_Category "Use Case View"
+        quid "000000005D42"
+        exportControl "Public"
+        global TRUE
+        logical_models (list unit_reference_list)
+        logical_presentations (list unit_reference_list))
+    root_category (object Class_Category "Logical View"
+        quid "000000005D41"
+        exportControl "Public"
+        global TRUE
+        logical_models (list unit_reference_list
+            (object Class "<<node>> �˿��ֻ�"
+                quid "000000005D44"
+                class_attributes (list class_attribute_list
+                    (object ClassAttribute "��������"
+                        quid "000000005D45"
+                        type "H5 / С����"
+                        exportControl "Public")
+                )
+                operations (list Operations
+                )
+            )
+            (object Class "<<node>> �Ʒ�����"
+                quid "000000005D46"
+                class_attributes (list class_attribute_list
+                    (object ClassAttribute "����"
+                        quid "000000005D47"
+                        type "chaxu-api"
+                        exportControl "Public")
+                    (object ClassAttribute "����"
+                        quid "000000005D48"
+                        type "chaxu-gateway"
+                        exportControl "Public")
+                    (object ClassAttribute "�˿�"
+                        quid "000000005D49"
+                        type "8000 / 9100"
+                        exportControl "Public")
+                )
+                operations (list Operations
+                )
+            )
+            (object Class "<<node>> ���ݾ�"
+                quid "000000005D4A"
+                class_attributes (list class_attribute_list
+                    (object ClassAttribute "����"
+                        quid "000000005D4B"
+                        type "SQLite ���ݿ�"
+                        exportControl "Public")
+                    (object ClassAttribute "����"
+                        quid "000000005D4C"
+                        type "ÿ�ձ���"
+                        exportControl "Public")
+                )
+                operations (list Operations
+                )
+            )
+            (object Class "<<node>> �ŵ�����"
+                quid "000000005D4D"
+                class_attributes (list class_attribute_list
+                    (object ClassAttribute "ְ��"
+                        quid "000000005D4E"
+                        type "���ػ���"
+                        exportControl "Public")
+                    (object ClassAttribute "ְ��"
+                        quid "000000005D4F"
+                        type "��������"
+                        exportControl "Public")
+                )
+                operations (list Operations
+                )
+            )
+            (object Class "<<node>> �ŵ��豸"
+                quid "000000005D50"
+                class_attributes (list class_attribute_list
+                    (object ClassAttribute "�豸"
+                        quid "000000005D51"
+                        type "��� KDS"
+                        exportControl "Public")
+                    (object ClassAttribute "�豸"
+                        quid "000000005D52"
+                        type "�к���ʾ��"
+                        exportControl "Public")
+                    (object ClassAttribute "�豸"
+                        quid "000000005D53"
+                        type "СƱ��ӡ��"
+                        exportControl "Public")
+                )
+                operations (list Operations
+                )
+            )
+            (object Association "$UNNAMED$D54"
+                quid "000000005D55"
+                roles (list role_list
+                    (object Role "$UNNAMED$D56"
+                        quid "000000005D57"
+                        supplier "Logical View::<<node>> �Ʒ�����"
+                        quidu "000000005D46"
+                        client_cardinality (value cardinality "1")
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$D58"
+                        quid "000000005D59"
+                        supplier "Logical View::<<node>> �˿��ֻ�"
+                        quidu "000000005D44"
+                        client_cardinality (value cardinality "1"))))
+            (object Association "$UNNAMED$D5A"
+                quid "000000005D5B"
+                roles (list role_list
+                    (object Role "$UNNAMED$D5C"
+                        quid "000000005D5D"
+                        supplier "Logical View::<<node>> ���ݾ�"
+                        quidu "000000005D4A"
+                        client_cardinality (value cardinality "1")
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$D5E"
+                        quid "000000005D5F"
+                        supplier "Logical View::<<node>> �Ʒ�����"
+                        quidu "000000005D46"
+                        client_cardinality (value cardinality "1"))))
+            (object Association "$UNNAMED$D60"
+                quid "000000005D61"
+                roles (list role_list
+                    (object Role "$UNNAMED$D62"
+                        quid "000000005D63"
+                        supplier "Logical View::<<node>> �ŵ�����"
+                        quidu "000000005D4D"
+                        client_cardinality (value cardinality "1")
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$D64"
+                        quid "000000005D65"
+                        supplier "Logical View::<<node>> �Ʒ�����"
+                        quidu "000000005D46"
+                        client_cardinality (value cardinality "1"))))
+            (object Association "$UNNAMED$D66"
+                quid "000000005D67"
+                roles (list role_list
+                    (object Role "$UNNAMED$D68"
+                        quid "000000005D69"
+                        supplier "Logical View::<<node>> �ŵ��豸"
+                        quidu "000000005D50"
+                        client_cardinality (value cardinality "1..*")
+                        is_navigable TRUE)
+                    (object Role "$UNNAMED$D6A"
+                        quid "000000005D6B"
+                        supplier "Logical View::<<node>> �ŵ�����"
+                        quidu "000000005D4D"
+                        client_cardinality (value cardinality "1"))))
+        )
+        logical_presentations (list unit_reference_list
+            (object ClassDiagram "���۵�ϵͳ��ͼ"
+                quid "000000005D43"
+                title "���۵�ϵͳ��ͼ"
+                zoom 100
+                max_height 28350
+                max_width 21600
+                origin_x 0
+                origin_y 0
+                items (list diagram_item_list
+                    (object ClassView "Class" "Logical View::<<node>> �˿��ֻ�" @1
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (80, 80)
+                        font (object Font
+                            size 10
+                            face "Arial"
+                            bold FALSE
+                            italics FALSE
+                            underline FALSE
+                            strike FALSE
+                            color 0
+                            default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @1
+                            location (80, 84)
+                            fill_color 13434879
+                            nlines 1
+                            max_width 300
+                            justify 0
+                            label "<<node>> �˿��ֻ�")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005D44"
+                        width 300
+                        height 126
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Logical View::<<node>> �Ʒ�����" @2
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (560, 80)
+                        font (object Font
+                            size 10
+                            face "Arial"
+                            bold FALSE
+                            italics FALSE
+                            underline FALSE
+                            strike FALSE
+                            color 0
+                            default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @2
+                            location (560, 84)
+                            fill_color 13434879
+                            nlines 1
+                            max_width 340
+                            justify 0
+                            label "<<node>> �Ʒ�����")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005D46"
+                        width 340
+                        height 170
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Logical View::<<node>> ���ݾ�" @3
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (980, 80)
+                        font (object Font
+                            size 10
+                            face "Arial"
+                            bold FALSE
+                            italics FALSE
+                            underline FALSE
+                            strike FALSE
+                            color 0
+                            default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @3
+                            location (980, 84)
+                            fill_color 13434879
+                            nlines 1
+                            max_width 320
+                            justify 0
+                            label "<<node>> ���ݾ�")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005D4A"
+                        width 320
+                        height 148
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Logical View::<<node>> �ŵ�����" @4
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (560, 360)
+                        font (object Font
+                            size 10
+                            face "Arial"
+                            bold FALSE
+                            italics FALSE
+                            underline FALSE
+                            strike FALSE
+                            color 0
+                            default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @4
+                            location (560, 364)
+                            fill_color 13434879
+                            nlines 1
+                            max_width 340
+                            justify 0
+                            label "<<node>> �ŵ�����")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005D4D"
+                        width 340
+                        height 148
+                        annotation 8
+                        autoResize TRUE)
+                    (object ClassView "Class" "Logical View::<<node>> �ŵ��豸" @5
+                        ShowCompartmentStereotypes TRUE
+                        IncludeAttribute TRUE
+                        IncludeOperation TRUE
+                        location (980, 360)
+                        font (object Font
+                            size 10
+                            face "Arial"
+                            bold FALSE
+                            italics FALSE
+                            underline FALSE
+                            strike FALSE
+                            color 0
+                            default_color TRUE)
+                        label (object ItemLabel
+                            Parent_View @5
+                            location (980, 364)
+                            fill_color 13434879
+                            nlines 1
+                            max_width 340
+                            justify 0
+                            label "<<node>> �ŵ��豸")
+                        icon_style "Icon"
+                        line_color 3342489
+                        fill_color 13434879
+                        quidu "000000005D50"
+                        width 340
+                        height 170
+                        annotation 8
+                        autoResize TRUE)
+                    (object AssociationViewNew "$UNNAMED$6" @6
+                        location (420, 140)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005D6C"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$7" @7
+                                Parent_View @6
+                                location (80, 80)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @6
+                                supplier @1
+                                line_style 0)
+                            (object RoleView "$UNNAMED$8" @8
+                                Parent_View @6
+                                location (560, 80)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @6
+                                supplier @2
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$9" @9
+                        location (870, 140)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005D6D"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$10" @10
+                                Parent_View @9
+                                location (560, 80)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @9
+                                supplier @2
+                                line_style 0)
+                            (object RoleView "$UNNAMED$11" @11
+                                Parent_View @9
+                                location (980, 80)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @9
+                                supplier @3
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$12" @12
+                        location (660, 280)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005D6E"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$13" @13
+                                Parent_View @12
+                                location (560, 80)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @12
+                                supplier @2
+                                line_style 0)
+                            (object RoleView "$UNNAMED$14" @14
+                                Parent_View @12
+                                location (560, 360)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @12
+                                supplier @4
+                                line_style 0)))
+                    (object AssociationViewNew "$UNNAMED$15" @15
+                        location (870, 420)
+                        stereotype TRUE
+                        line_color 3342489
+                        quidu "000000005D6F"
+                        roleview_list (list RoleViews
+                            (object RoleView "$UNNAMED$16" @16
+                                Parent_View @15
+                                location (560, 360)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @15
+                                supplier @4
+                                line_style 0)
+                            (object RoleView "$UNNAMED$17" @17
+                                Parent_View @15
+                                location (980, 360)
+                                stereotype TRUE
+                                line_color 3342489
+                                client @15
+                                supplier @5
+                                line_style 0)))
+                ))))
+    process_structure (object Processes
+        quid "000000005D71"
+        ProcsNDevs (list
+            (object Process_Diagram "Deployment View"
+                quid "000000005D72"
+                title "Deployment View"
+                zoom 100
+                max_height 28350
+                max_width 21600
+                origin_x 0
+                origin_y 0
+                items (list diagram_item_list))))
+)
