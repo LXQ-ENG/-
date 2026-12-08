@@ -13,7 +13,6 @@
               ├─ 开源软件质量分析报告.docx
               ├─ 开源软件泛读标注和维护报告.docx
               ├─ 开发文档/（ARCHITECTURE.md、API.md、QUALITY.md）
-              └─ 图/（用例图、顺序图、类图、ER 图、部署图等 PNG）
 
   model/      UML 模型（Rational Rose 7.x，.mdl）
               ├─ 智慧奶茶门店运营系统 用例图.mdl
