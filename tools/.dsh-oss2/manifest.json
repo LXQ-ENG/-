@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "backend": "native",
+  "rasterEngine": "libreoffice",
+  "source": "saved",
+  "inputPath": "C:\\Users\\liaoxiangqiang\\Downloads\\课程实践-第40组-奶茶系统\\文档\\开源软件质量分析报告(模板).docx",
+  "sourceSha256": "04110c7203dfa9311b059b72af4c46741a65644de20197c1f7cb746353f2a182",
+  "dpi": 144,
+  "pageCount": 3,
+  "images": [
+    {
+      "index": 1,
+      "page": 1,
+      "path": "C:\\Users\\liaoxiangqiang\\Documents\\deepseek-harness\\default-workspace\\chaxu\\tools\\.dsh-oss2\\page-0001.png",
+      "width": 1191,
+      "height": 1684,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 193810
+    },
+    {
+      "index": 2,
+      "page": 2,
+      "path": "C:\\Users\\liaoxiangqiang\\Documents\\deepseek-harness\\default-workspace\\chaxu\\tools\\.dsh-oss2\\page-0002.png",
+      "width": 1191,
+      "height": 1684,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 151672
+    },
+    {
+      "index": 3,
+      "page": 3,
+      "path": "C:\\Users\\liaoxiangqiang\\Documents\\deepseek-harness\\default-workspace\\chaxu\\tools\\.dsh-oss2\\page-0003.png",
+      "width": 1191,
+      "height": 1684,
+      "rectangle": {
+        "x": 0,
+        "y": 0,
+        "width": 793.7333333333333,
+        "height": 1122.5333333333333
+      },
+      "byteLength": 84133
+    }
+  ],
+  "missingFonts": [
+    "Courier"
+  ]
+}
