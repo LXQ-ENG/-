@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# 构建上下文为仓库根目录：docker build -f src/deploy/Dockerfile .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -7,15 +8,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY app.py db.py README.md ./
-COPY core ./core
-COPY devices ./devices
-COPY edge ./edge
-COPY legacy ./legacy
-COPY reports ./reports
-COPY sql ./sql
-COPY tools ./tools
-COPY static ./static
+COPY src/app.py src/db.py ./
+COPY src/core ./core
+COPY src/devices ./devices
+COPY src/edge ./edge
+COPY src/legacy ./legacy
+COPY src/reports ./reports
+COPY src/jobs ./jobs
+COPY src/sql ./sql
+COPY src/tools ./tools
+COPY src/static ./static
 
 RUN useradd -m chaxu && mkdir -p /data && chown -R chaxu:chaxu /data /app
 USER chaxu

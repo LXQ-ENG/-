@@ -1,9 +1,16 @@
+# 数据库与运行产物
+*.db
+*.db-journal
 __pycache__/
 *.pyc
-*.db
-test_chaxu.db
-.venv/
-reports/out/
 backups/
 exports/
-_probe*/
+_tmp/
+.dsh-*/
+*.log
+nohup.out
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
