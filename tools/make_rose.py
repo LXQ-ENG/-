@@ -220,7 +220,8 @@ def main():
     build("seq", {"DIAGRAMS": SEQ_DIAGRAMS}, "茶序-扫码点单-顺序图.mdl")
     build("class", {"CLASSES": CLASSES, "LINKS": CLASS_LINKS},
           "茶序-设计类图.mdl")
-    build("deploy", {"NODES": DEPLOY_NODES, "NODE_LINKS": DEPLOY_LINKS},
+    build("deploy", {"NODES": DEPLOY_NODES, "NODE_LINKS": DEPLOY_LINKS,
+                     "PACKAGES": [], "COMPONENTS": [], "COMP_LINKS": []},
           "茶序-部署图.mdl")
     print("\n输出目录:", OUT_DIR)
 
